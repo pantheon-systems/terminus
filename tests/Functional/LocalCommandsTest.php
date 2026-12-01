@@ -66,7 +66,9 @@ class LocalCommandsTest extends TerminusTestBase
      */
     public function testLocalGetLiveDbCommand()
     {
-        $siteDatabaseSnapshotArchive = $this->terminus(sprintf('local:getLiveDB %s --overwrite', $this->getSiteName()));
+        $siteDatabaseSnapshotArchive = $this->terminus(
+            sprintf('local:getLiveDB %s --overwrite --keep-for=3', $this->getSiteName())
+        );
         $this->assertTrue(
             is_file($siteDatabaseSnapshotArchive),
             'The database snapshot archive file failed to download.'
@@ -82,7 +84,9 @@ class LocalCommandsTest extends TerminusTestBase
      */
     public function testLocalGetLiveFilesCommand()
     {
-        $siteFilesArchive = $this->terminus(sprintf('local:getLiveFiles %s --overwrite', $this->getSiteName()));
+        $siteFilesArchive = $this->terminus(
+            sprintf('local:getLiveFiles %s --overwrite --keep-for=3', $this->getSiteName())
+        );
         $this->assertTrue(is_file($siteFilesArchive), 'The site files archive file failed to download.');
     }
 
