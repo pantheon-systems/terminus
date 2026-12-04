@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file. This projec
 
 ### Fixed
 
-- Uninstalling a plugin that was installed from a local path now removes its path repository from terminus-dependencies, so the plugin can be reinstalled by name (#2962)
+- Uninstalling a plugin that was installed from a local path now removes its path repository from terminus-dependencies, so the plugin can be reinstalled by name (#2963)
 
 ## 4.3.5 - 2026-11-09
 
