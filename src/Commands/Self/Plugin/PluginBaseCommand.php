@@ -436,7 +436,11 @@ abstract class PluginBaseCommand extends TerminusCommand
                 ) {
                     // Composer keys repositories added with `composer config repositories.<name>`
                     // by list index and stores the name in a `name` field.
-                    $path_repositories[$repository['name'] ?? $key] = $repository['url'];
+                    $name = $key;
+                    if (isset($repository['name'])) {
+                        $name = $repository['name'];
+                    }
+                    $path_repositories[$name] = $repository['url'];
                 }
             }
         }
