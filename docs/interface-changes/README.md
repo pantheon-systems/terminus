@@ -24,7 +24,7 @@ There's one file per command namespace (`env.md` for `env:*`, and so on), plus:
 - [`general.md`](general.md) for changes that cut across commands (authentication, PHP and plugin compatibility, global options);
 - [`removed.md`](removed.md) for commands that no longer exist in 5.x.
 
-Create the namespace file if it doesn't exist yet. Keeping a file per namespace means PRs for different namespaces don't conflict.
+Create the namespace file if it doesn't exist yet. There's deliberately no index to update: keeping a file per namespace, and nothing shared, means PRs for different namespaces don't conflict.
 
 ## Entry format
 
@@ -39,13 +39,3 @@ Create the namespace file if it doesn't exist yet. Keeping a file per namespace 
 ```
 
 `planned` entries record changes that are decided or expected but not built yet. Switch them to `landed` in the PR that builds them, or delete them if the plan changes.
-
-## Files
-
-- [general.md](general.md)
-- [removed.md](removed.md)
-- [plan.md](plan.md)
-- [site.md](site.md)
-- [org.md](org.md)
-- [upstream.md](upstream.md)
-- [workflow.md](workflow.md)
