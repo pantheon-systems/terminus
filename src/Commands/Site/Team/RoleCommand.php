@@ -3,24 +3,30 @@
 namespace Pantheon\Terminus\Commands\Site\Team;
 
 use Pantheon\Terminus\Commands\TerminusCommand;
-use Pantheon\Terminus\Commands\WorkflowProcessingTrait;
-use Pantheon\Terminus\Site\SiteAwareInterface;
-use Pantheon\Terminus\Site\SiteAwareTrait;
-use Pantheon\Terminus\Exceptions\TerminusException;
+use Pantheon\Terminus\PublicApi\Client;
+use Pantheon\Terminus\PublicApi\PublicApiAwareInterface;
+use Pantheon\Terminus\PublicApi\SiteEnvResolver;
+use Pantheon\Terminus\PublicApi\WorkflowWaiter;
 
 /**
- * Class RoleCommand
+ * Class RoleCommand.
+ *
+ * Uses the Public API v1: GET /sites/{siteId}/users, PUT /sites/{siteId}/users/{userId}.
+ *
  * @package Pantheon\Terminus\Commands\Site\Team
  */
-class RoleCommand extends TerminusCommand implements SiteAwareInterface
+class RoleCommand extends TerminusCommand implements PublicApiAwareInterface
 {
-    use SiteAwareTrait;
-    use WorkflowProcessingTrait;
+    private Client $publicApi;
+
+    public function setPublicApiClient(Client $client): void
+    {
+        $this->publicApi = $client;
+    }
 
     /**
      * Updates a user role on a site team.
      *
-     * @authorize
      * @interact
      *
      * @command site:team:role
@@ -30,12 +36,31 @@ class RoleCommand extends TerminusCommand implements SiteAwareInterface
      * @param string $role [site_admin|team_member|developer] Role
      *
      * @usage <site> <user> <role> Updates <user> to be a <role> on <site>'s team.
+     *
+     * @throws \Pantheon\Terminus\Exceptions\TerminusException
      */
     public function role($site_id, $member, $role)
     {
-        $site = $this->getSiteById($site_id);
-        $workflow = $site->getUserMemberships()->get($member)->setRole($role);
-        $this->processWorkflow($workflow);
-        $this->log()->notice($workflow->getMessage());
+        $siteId = (new SiteEnvResolver($this->publicApi))->resolveSiteId($site_id);
+        $userId = (new SiteTeamMembers($this->publicApi))->findUserId($siteId, (string) $member);
+
+        $payload = $this->publicApi->request(
+            'PUT',
+            Client::path('/sites/%s/users/%s', $siteId, $userId),
+            [],
+            [
+                'siteId' => $siteId,
+                'userId' => $userId,
+                'role' => SiteTeamMembers::role((string) $role),
+                'ou' => SiteTeamMembers::REQUESTING_OU,
+            ]
+        );
+        $waiter = new WorkflowWaiter(
+            $this->publicApi,
+            (int) $this->getConfig()->get('workflow_polling_delay_ms', WorkflowWaiter::DEFAULT_POLL_DELAY_MS)
+        );
+        $status = $waiter->wait($siteId, (array) $payload);
+
+        $this->log()->notice((string) ($status['activeDescription'] ?? ''));
     }
 }
