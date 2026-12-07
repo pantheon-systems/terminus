@@ -547,6 +547,22 @@ class Site extends TerminusModel implements
     }
 
     /**
+     * Sets the site owner to the indicated team member
+     *
+     * @param User $user_id UUID of new owner of site
+     *
+     * @return Workflow
+     * @throws TerminusException
+     */
+    public function setOwner($user_id)
+    {
+        return $this->getWorkflows()->create(
+            'promote_site_user_to_owner',
+            ['params' => compact('user_id'),]
+        );
+    }
+
+    /**
      * Creates a new site for migration
      *
      * @param string $upstream_id The UUID for the product to deploy.
