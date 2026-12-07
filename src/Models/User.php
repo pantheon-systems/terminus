@@ -42,12 +42,6 @@ class User extends TerminusModel implements
     protected string $url = 'users/{id}';
 
     /**
-     * @var \stdClass
-     * @todo Wrap this in a proper class.
-     */
-    private $aliases;
-
-    /**
      * @var PaymentMethods
      */
     private $payment_methods;
@@ -100,31 +94,6 @@ class User extends TerminusModel implements
     {
         $config = $this->getConfig();
         return "{$config->get('dashboard_protocol')}://{$config->get('dashboard_host')}/";
-    }
-
-    /**
-     * Retrieves Drush aliases for this user
-     *
-     * @return string
-     */
-    public function getAliases()
-    {
-        if (!$this->aliases) {
-            $this->fetchAliases();
-        }
-        return $this->aliases;
-    }
-
-    /**
-     * Requests API data and populates $this->aliases
-     */
-    private function fetchAliases()
-    {
-        $path = "{$this->getUrl()}/drush_aliases";
-        $options = ['method' => 'get',];
-        $response = $this->request->request($path, $options);
-
-        $this->aliases = $response['data']->drush_aliases;
     }
 
     /**
