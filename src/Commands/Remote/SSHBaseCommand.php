@@ -387,7 +387,7 @@ abstract class SSHBaseCommand extends TerminusCommand implements SiteAwareInterf
      */
     private function getOutputCallback()
     {
-        return function ($type, $buffer) use ($output, $stderr) {
+        return function ($type, $buffer) {
             if (Process::ERR === $type) {
                 fwrite(STDERR, $buffer);
             } else {
