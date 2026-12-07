@@ -12,6 +12,9 @@ on:
         required: true
         default: "0"
 
+permissions:
+  contents: read
+
 # Cancel previous runs of this same branch/PR/etc.
 concurrency:
   group: 'ci-${{ github.head_ref || github.ref }}'
