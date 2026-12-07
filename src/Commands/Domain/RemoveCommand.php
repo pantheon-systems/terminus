@@ -3,23 +3,31 @@
 namespace Pantheon\Terminus\Commands\Domain;
 
 use Pantheon\Terminus\Commands\TerminusCommand;
-use Pantheon\Terminus\Exceptions\TerminusNotFoundException;
-use Pantheon\Terminus\Site\SiteAwareInterface;
-use Pantheon\Terminus\Site\SiteAwareTrait;
+use Pantheon\Terminus\Exceptions\TerminusProcessException;
+use Pantheon\Terminus\PublicApi\Client;
+use Pantheon\Terminus\PublicApi\PublicApiAwareInterface;
+use Pantheon\Terminus\PublicApi\PublicApiException;
+use Pantheon\Terminus\PublicApi\SiteEnvResolver;
 
 /**
  * Class RemoveCommand.
  *
+ * Uses the Public API v1: DELETE /sites/{siteId}/environments/{env}/domains/{domain}.
+ *
  * @package Pantheon\Terminus\Commands\Domain
  */
-class RemoveCommand extends TerminusCommand implements SiteAwareInterface
+class RemoveCommand extends TerminusCommand implements PublicApiAwareInterface
 {
-    use SiteAwareTrait;
+    private Client $publicApi;
+
+    public function setPublicApiClient(Client $client): void
+    {
+        $this->publicApi = $client;
+    }
 
     /**
      * Disassociates a domain from the environment.
      *
-     * @authorize
      * @interact
      *
      * @command domain:remove
@@ -34,18 +42,33 @@ class RemoveCommand extends TerminusCommand implements SiteAwareInterface
      */
     public function remove($site_env, $domain)
     {
-        $env = $this->getEnv($site_env);
-        $domain_object = $env->getDomains()->get($domain);
-        $domain_object->setEnvironment($env);
-        $domain_object->delete();
+        $siteEnv = (new SiteEnvResolver($this->publicApi))->resolve($site_env);
+
+        // 4.x read the domain list first and failed with "Could not find a domain identified by ..."
+        // for an unknown domain. v1 has no domain reads (DEVX-8142), so the DELETE reports that itself.
+        try {
+            $this->publicApi->delete(Client::path(
+                '/sites/%s/environments/%s/domains/%s',
+                $siteEnv->siteId,
+                $siteEnv->envName,
+                (string) $domain
+            ));
+        } catch (PublicApiException $e) {
+            throw new TerminusProcessException(
+                'Domain remove failed. {site}.{env} => {domain}: {error}',
+                [
+                    'site' => $siteEnv->siteName,
+                    'env' => $siteEnv->envName,
+                    'domain' => $domain,
+                    'error' => $e->getMessage(),
+                ],
+                $e->getCode()
+            );
+        }
 
         $this->log()->notice(
             'Removed {domain} from {site}.{env}',
-            [
-                'domain' => $domain,
-                'site' => $this->getSiteById($site_env)->getName(),
-                'env' => $env->getName(),
-            ]
+            ['domain' => $domain, 'site' => $siteEnv->siteName, 'env' => $siteEnv->envName]
         );
     }
 }

@@ -3,22 +3,31 @@
 namespace Pantheon\Terminus\Commands\Domain;
 
 use Pantheon\Terminus\Commands\TerminusCommand;
-use Pantheon\Terminus\Site\SiteAwareInterface;
-use Pantheon\Terminus\Site\SiteAwareTrait;
+use Pantheon\Terminus\Exceptions\TerminusException;
+use Pantheon\Terminus\PublicApi\Client;
+use Pantheon\Terminus\PublicApi\PublicApiAwareInterface;
+use Pantheon\Terminus\PublicApi\PublicApiException;
+use Pantheon\Terminus\PublicApi\SiteEnvResolver;
 
 /**
  * Class AddCommand.
  *
+ * Uses the Public API v1: POST /sites/{siteId}/environments/{env}/domains.
+ *
  * @package Pantheon\Terminus\Commands\Domain
  */
-class AddCommand extends TerminusCommand implements SiteAwareInterface
+class AddCommand extends TerminusCommand implements PublicApiAwareInterface
 {
-    use SiteAwareTrait;
+    private Client $publicApi;
+
+    public function setPublicApiClient(Client $client): void
+    {
+        $this->publicApi = $client;
+    }
 
     /**
      * Associates a domain with the environment.
      *
-     * @authorize
      * @interact
      *
      * @command domain:add
@@ -32,16 +41,34 @@ class AddCommand extends TerminusCommand implements SiteAwareInterface
      */
     public function add($site_env, $domain)
     {
-        $env = $this->getEnv($site_env);
-        $env->getDomains()->create($domain);
+        $siteEnv = (new SiteEnvResolver($this->publicApi))->resolve($site_env);
+
+        try {
+            // Body only: the spec also lists `domain` as a query parameter, but body verbs take the body.
+            $this->publicApi->post(
+                Client::path('/sites/%s/environments/%s/domains', $siteEnv->siteId, $siteEnv->envName),
+                [
+                    'siteId' => $siteEnv->siteId,
+                    'environment' => $siteEnv->envName,
+                    'domain' => $domain,
+                ]
+            );
+        } catch (PublicApiException $e) {
+            throw new TerminusException(
+                'Error trying to add {domain} to {site}.{env}: {error}',
+                [
+                    'domain' => $domain,
+                    'site' => $siteEnv->siteName,
+                    'env' => $siteEnv->envName,
+                    'error' => $e->getMessage(),
+                ],
+                $e->getCode()
+            );
+        }
 
         $this->log()->notice(
             'Added {domain} to {site}.{env}',
-            [
-                'domain' => $domain,
-                'site' => $this->getSiteById($site_env)->getName(),
-                'env' => $env->getName(),
-            ]
+            ['domain' => $domain, 'site' => $siteEnv->siteName, 'env' => $siteEnv->envName]
         );
     }
 }
