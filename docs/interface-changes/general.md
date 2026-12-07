@@ -1,0 +1,45 @@
+# Cross-cutting changes
+
+## Log in with a personal access token (PAT)
+
+- **Change:** `auth:login` accepts a personal access token. Machine tokens are rejected. Terminus exchanges the PAT for a session for the commands that still use the legacy API, and uses the PAT directly for Public API v1.
+- **Kind:** auth
+- **Status:** planned
+- **Ticket:** DEVX-7938 (closed as a duplicate of the server-side DEVX-7716; the Terminus-side change still needs a ticket)
+- **Upgrade:** Create a PAT in the dashboard and log in with it. Replace `TERMINUS_MACHINE_TOKEN` and `--machine-token` in CI with the PAT.
+
+## `machine-token:*` replaced by PAT list/revoke
+
+- **Change:** The `machine-token:list` and `machine-token:delete*` commands are replaced by commands that list and revoke PATs.
+- **Kind:** renamed
+- **Status:** planned (waiting on Public API v1 PAT list/revoke, DEVX-8145)
+- **Ticket:** DEVX-8141
+
+## `auth:logout` revokes the token on the server
+
+- **Change:** `auth:logout` revokes the saved PAT server-side as well as deleting it locally.
+- **Kind:** behavior
+- **Status:** planned (waiting on DEVX-8145)
+- **Ticket:** DEVX-8141
+
+## Typed method signatures (plugins)
+
+- **Change:** Terminus classes now declare parameter, property and return types (`declare(strict_types=1)` throughout). A plugin class that extends a Terminus class and overrides a method without matching types fails with "Declaration of X::m() must be compatible with ...".
+- **Kind:** plugin
+- **Status:** landed in #2770
+- **Ticket:** DEVX-6509
+- **Upgrade:** Plugin authors: add matching types to overridden methods. Which Terminus classes are supported extension points is still to be decided (see the plugin upgrade guide, DEVX-8135).
+
+## `--curl-debug` global option
+
+- **Change:** New global option that prints verbose HTTP request and response details.
+- **Kind:** added
+- **Status:** landed in #2746
+- **Ticket:** none
+
+## Graceful shutdown on Ctrl-C
+
+- **Change:** Terminus handles SIGINT/SIGTERM and cleans up before exiting, instead of stopping immediately.
+- **Kind:** behavior
+- **Status:** landed in #2731
+- **Ticket:** none
