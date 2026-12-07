@@ -2,24 +2,25 @@
 
 namespace Pantheon\Terminus\Commands\Solr;
 
+use Pantheon\Terminus\Commands\SiteAddonTrait;
 use Pantheon\Terminus\Commands\TerminusCommand;
-use Pantheon\Terminus\Commands\WorkflowProcessingTrait;
-use Pantheon\Terminus\Site\SiteAwareInterface;
-use Pantheon\Terminus\Site\SiteAwareTrait;
+use Pantheon\Terminus\PublicApi\PublicApiAwareInterface;
+use Pantheon\Terminus\PublicApi\SiteEnvResolver;
 
 /**
- * Class EnableCommand
+ * Class EnableCommand.
+ *
+ * Uses the Public API v1: PUT /sites/{siteId}/addons/INDEXSERVER?enable=true.
+ *
  * @package Pantheon\Terminus\Commands\Solr
  */
-class EnableCommand extends TerminusCommand implements SiteAwareInterface
+class EnableCommand extends TerminusCommand implements PublicApiAwareInterface
 {
-    use SiteAwareTrait;
-    use WorkflowProcessingTrait;
+    use SiteAddonTrait;
 
     /**
      * Enables Solr add-on for a site.
      *
-     * @authorize
      * @interact
      *
      * @command solr:enable
@@ -29,6 +30,8 @@ class EnableCommand extends TerminusCommand implements SiteAwareInterface
      * @usage <site> Enables Solr add-on for <site>.
      *
      * @deprecated Use 'search:enable --flavor=solr' instead. This command will be removed in a future version.
+     *
+     * @throws \Pantheon\Terminus\Exceptions\TerminusException
      */
     public function enable($site_id)
     {
@@ -38,9 +41,7 @@ class EnableCommand extends TerminusCommand implements SiteAwareInterface
             'This command will be removed in a future version of Terminus.'
         );
 
-        $site = $this->getSiteById($site_id);
-        $workflow = $site->getSolr()->enable();
-        $this->processWorkflow($workflow);
-        $this->log()->notice($workflow->getMessage());
+        $siteId = (new SiteEnvResolver($this->publicApi))->resolveSiteId($site_id);
+        $this->setSiteAddon($siteId, 'INDEXSERVER', true);
     }
 }
