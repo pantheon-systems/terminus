@@ -3,23 +3,30 @@
 namespace Pantheon\Terminus\Commands\Import;
 
 use Pantheon\Terminus\Commands\TerminusCommand;
-use Pantheon\Terminus\Commands\WorkflowProcessingTrait;
-use Pantheon\Terminus\Site\SiteAwareInterface;
-use Pantheon\Terminus\Site\SiteAwareTrait;
+use Pantheon\Terminus\PublicApi\Client;
+use Pantheon\Terminus\PublicApi\PublicApiAwareInterface;
+use Pantheon\Terminus\PublicApi\SiteEnvResolver;
+use Pantheon\Terminus\PublicApi\WorkflowWaiter;
 
 /**
  * Class CompleteCommand
+ *
+ * Uses the Public API v1: POST /sites/{siteId}/migration/complete.
+ *
  * @package Pantheon\Terminus\Commands\Import
  */
-class CompleteCommand extends TerminusCommand implements SiteAwareInterface
+class CompleteCommand extends TerminusCommand implements PublicApiAwareInterface
 {
-    use SiteAwareTrait;
-    use WorkflowProcessingTrait;
+    private Client $publicApi;
+
+    public function setPublicApiClient(Client $client): void
+    {
+        $this->publicApi = $client;
+    }
 
     /**
      * Finalizes the Pantheon import process.
      *
-     * @authorize
      * @interact
      *
      * @command import:complete
@@ -31,8 +38,22 @@ class CompleteCommand extends TerminusCommand implements SiteAwareInterface
      */
     public function complete($site_name)
     {
-        $site = $this->sites->get($site_name);
-        $this->processWorkflow($site->completeMigration());
-        $this->log()->notice('The import of {site} has been marked as complete.', ['site' => $site->getName()]);
+        $resolver = new SiteEnvResolver($this->publicApi);
+        $siteId = $resolver->resolveSiteId($site_name);
+        $siteName = SiteEnvResolver::isUuid($site_name)
+            ? (string) ($resolver->getSite($siteId)['machineName'] ?? $site_name)
+            : $site_name;
+
+        $payload = $this->publicApi->post(
+            Client::path('/sites/%s/migration/complete', $siteId),
+            ['siteId' => $siteId]
+        );
+        $waiter = new WorkflowWaiter(
+            $this->publicApi,
+            (int) $this->getConfig()->get('workflow_polling_delay_ms', WorkflowWaiter::DEFAULT_POLL_DELAY_MS)
+        );
+        $waiter->wait($siteId, (array) $payload);
+
+        $this->log()->notice('The import of {site} has been marked as complete.', ['site' => $siteName]);
     }
 }
