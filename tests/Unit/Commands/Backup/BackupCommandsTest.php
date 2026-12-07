@@ -118,7 +118,7 @@ class BackupCommandsTest extends TestCase
             'GET /v1/sites/' . self::SITE_ID . '/environments/dev/backups',
         ], $h->sent());
         $this->assertSame([
-            [
+            '1700000200_backup_files' => [
                 'file' => 'site_dev_files.tar.gz',
                 'size' => '1.0MB',
                 'date' => 1700000400,
@@ -127,7 +127,7 @@ class BackupCommandsTest extends TestCase
                 'url' => null,
                 'type' => 'files',
             ],
-            [
+            '1700000200_backup_database' => [
                 'file' => 'site_dev_database.sql.gz',
                 'size' => '0.1MB',
                 'date' => 1700000250,
@@ -136,7 +136,7 @@ class BackupCommandsTest extends TestCase
                 'url' => null,
                 'type' => 'database',
             ],
-            [
+            '1700000200_backup_code' => [
                 'file' => 'site_dev_code.tar.gz',
                 'size' => '2.0MB',
                 'date' => 1700000300,
@@ -145,7 +145,7 @@ class BackupCommandsTest extends TestCase
                 'url' => null,
                 'type' => 'code',
             ],
-            [
+            '1600000000_automated_database' => [
                 'file' => 'old_database.sql.gz',
                 'size' => '3.0MB',
                 'date' => 1600000100,
@@ -166,6 +166,11 @@ class BackupCommandsTest extends TestCase
 
         $table = $command->listBackups('my-site.dev', ['element' => 'db']);
 
+        // Keyed by the 4.x catalog key, so --format=json prints an object, as 4.x did.
+        $this->assertSame(
+            ['1700000200_backup_database', '1600000000_automated_database'],
+            array_keys($table->getArrayCopy())
+        );
         $this->assertSame(
             ['site_dev_database.sql.gz', 'old_database.sql.gz'],
             array_column($table->getArrayCopy(), 'file')

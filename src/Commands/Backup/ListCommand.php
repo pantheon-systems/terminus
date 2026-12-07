@@ -56,8 +56,12 @@ class ListCommand extends TerminusCommand implements PublicApiAwareInterface
             $rows = self::filterBackupsByElement($rows, $element);
         }
 
-        // Same rendering as StructuredListTrait::getRowsOfFields() gave the Backups collection.
-        $data = array_map([self::class, 'serializeBackupRow'], $rows);
+        // Same shape and rendering as StructuredListTrait::getRowsOfFields() gave the Backups
+        // collection: rows keyed by the 4.x catalog key, e.g. "1659226642_backup_files".
+        $data = [];
+        foreach ($rows as $row) {
+            $data[$row['id']] = self::serializeBackupRow($row);
+        }
         if (count($data) === 0) {
             $this->log()->warning('You have no backups.');
         }
