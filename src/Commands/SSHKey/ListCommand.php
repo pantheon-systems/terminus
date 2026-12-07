@@ -4,20 +4,22 @@ namespace Pantheon\Terminus\Commands\SSHKey;
 
 use Consolidation\OutputFormatters\StructuredData\RowsOfFields;
 use Pantheon\Terminus\Commands\TerminusCommand;
-use Pantheon\Terminus\Commands\StructuredListTrait;
+use Pantheon\Terminus\PublicApi\PublicApiAwareInterface;
 
 /**
  * Class ListCommand
+ *
+ * Uses the Public API v1: GET /current-user (sshKeys).
+ *
  * @package Pantheon\Terminus\Commands\SSHKey
  */
-class ListCommand extends TerminusCommand
+class ListCommand extends TerminusCommand implements PublicApiAwareInterface
 {
-    use StructuredListTrait;
+    use SSHKeysTrait;
 
     /**
      * Displays the list of SSH public keys associated with the currently logged-in user.
      *
-     * @authorize
      * @filter-output
      * @interact
      *
@@ -34,6 +36,13 @@ class ListCommand extends TerminusCommand
      */
     public function listSSHKeys()
     {
-        return $this->getRowsOfFields($this->session()->getUser()->getSSHKeys());
+        $rows = [];
+        foreach ($this->getSSHKeys() as $id => $key) {
+            $rows[$id] = ['id' => $key['id'], 'hex' => $key['hex'], 'comment' => $key['comment']];
+        }
+        if (count($rows) === 0) {
+            $this->log()->warning('You have no SSH keys.');
+        }
+        return new RowsOfFields($rows);
     }
 }
