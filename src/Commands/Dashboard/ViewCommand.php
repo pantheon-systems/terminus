@@ -4,22 +4,31 @@ namespace Pantheon\Terminus\Commands\Dashboard;
 
 use Pantheon\Terminus\Commands\TerminusCommand;
 use Pantheon\Terminus\Helpers\LocalMachineHelper;
-use Pantheon\Terminus\Site\SiteAwareInterface;
-use Pantheon\Terminus\Site\SiteAwareTrait;
+use Pantheon\Terminus\PublicApi\Client;
+use Pantheon\Terminus\PublicApi\PublicApiAwareInterface;
+use Pantheon\Terminus\PublicApi\SiteEnvResolver;
 
 /**
  * Class ViewCommand.
  *
+ * Uses the Public API v1: the site from GET /sites/by-name/{name} (or GET /sites/{siteId} for a UUID) and,
+ * for <site>.<env>, the environment from GET /sites/{siteId}/environments. With no argument it makes no
+ * API call.
+ *
  * @package Pantheon\Terminus\Commands\Dashboard
  */
-class ViewCommand extends TerminusCommand implements SiteAwareInterface
+class ViewCommand extends TerminusCommand implements PublicApiAwareInterface
 {
-    use SiteAwareTrait;
+    private Client $publicApi;
+
+    public function setPublicApiClient(Client $client): void
+    {
+        $this->publicApi = $client;
+    }
 
     /**
      * Displays the URL for the Pantheon Dashboard or opens the Dashboard in a browser.
      *
-     * @authorize
      * @interact
      *
      * @command dashboard:view
@@ -66,10 +75,20 @@ class ViewCommand extends TerminusCommand implements SiteAwareInterface
             return $this->session()->getUser()->dashboardUrl();
         }
 
-        if ($this->getOptionalEnv($site_env)) {
-            return $this->getOptionalEnv($site_env)->dashboardUrl();
+        $resolver = new SiteEnvResolver($this->publicApi);
+        $parts = explode('.', $site_env);
+        $site_id = $resolver->resolveSiteId($parts[0]);
+        if (SiteEnvResolver::isUuid($parts[0])) {
+            // A UUID is not checked by resolveSiteId(); 4.x loaded the site, so a bad ID still fails here.
+            $resolver->getSite($site_id);
         }
-
-        return $this->getSiteById($site_env)->dashboardUrl();
+        // Same URLs as Site::dashboardUrl() and Environment::dashboardUrl().
+        $config = $this->getConfig();
+        $url = "{$config->get('dashboard_protocol')}://{$config->get('dashboard_host')}/site-redirect/{$site_id}/";
+        if (count($parts) > 1) {
+            $env = $resolver->getEnvironment($site_id, $parts[1]);
+            $url .= "environment/{$env['id']}/";
+        }
+        return $url;
     }
 }
