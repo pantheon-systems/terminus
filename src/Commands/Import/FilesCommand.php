@@ -3,24 +3,23 @@
 namespace Pantheon\Terminus\Commands\Import;
 
 use Pantheon\Terminus\Commands\TerminusCommand;
-use Pantheon\Terminus\Commands\WorkflowProcessingTrait;
-use Pantheon\Terminus\Site\SiteAwareInterface;
-use Pantheon\Terminus\Site\SiteAwareTrait;
+use Pantheon\Terminus\PublicApi\PublicApiAwareInterface;
+use Pantheon\Terminus\PublicApi\SiteEnvResolver;
 
 /**
  * Class FilesCommand.
  *
+ * Uses the Public API v1: POST /sites/{siteId}/environments/{env}/imports/by-url with type FILES.
+ *
  * @package Pantheon\Terminus\Commands\Import
  */
-class FilesCommand extends TerminusCommand implements SiteAwareInterface
+class FilesCommand extends TerminusCommand implements PublicApiAwareInterface
 {
-    use SiteAwareTrait;
-    use WorkflowProcessingTrait;
+    use PublicApiImportTrait;
 
     /**
      * Imports a file archive to the environment.
      *
-     * @authorize
      * @interact
      *
      * @command import:files
@@ -33,22 +32,21 @@ class FilesCommand extends TerminusCommand implements SiteAwareInterface
      */
     public function import($site_env, $url)
     {
-        $site = $this->getSiteById($site_env);
-        $env = $this->getEnv($site_env);
+        $siteEnv = (new SiteEnvResolver($this->publicApi))->resolve($site_env);
 
         if (
             !$this->confirm(
                 'Are you sure you overwrite the files for {env} on {site}?',
-                ['site' => $site->getName(), 'env' => $env->getName()]
+                ['site' => $siteEnv->siteName, 'env' => $siteEnv->envName]
             )
         ) {
             return;
         }
 
-        $this->processWorkflow($env->importFiles($url));
+        $this->importFromUrl($siteEnv, 'FILES', $url);
         $this->log()->notice(
             'Imported files to {site}.{env}.',
-            ['site' => $site->getName(), 'env' => $env->getName()]
+            ['site' => $siteEnv->siteName, 'env' => $siteEnv->envName]
         );
     }
 }
