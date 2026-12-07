@@ -3,24 +3,30 @@
 namespace Pantheon\Terminus\Commands\Multidev;
 
 use Pantheon\Terminus\Commands\TerminusCommand;
-use Pantheon\Terminus\Commands\WorkflowProcessingTrait;
-use Pantheon\Terminus\Site\SiteAwareInterface;
-use Pantheon\Terminus\Site\SiteAwareTrait;
+use Pantheon\Terminus\PublicApi\Client;
+use Pantheon\Terminus\PublicApi\PublicApiAwareInterface;
+use Pantheon\Terminus\PublicApi\SiteEnvResolver;
+use Pantheon\Terminus\PublicApi\WorkflowWaiter;
 
 /**
  * Class MergeToDevCommand.
  *
+ * Uses the Public API v1: POST /sites/{siteId}/environments/dev/merges/cloud-to-dev.
+ *
  * @package Pantheon\Terminus\Commands\Multidev
  */
-class MergeToDevCommand extends TerminusCommand implements SiteAwareInterface
+class MergeToDevCommand extends TerminusCommand implements PublicApiAwareInterface
 {
-    use SiteAwareTrait;
-    use WorkflowProcessingTrait;
+    private Client $publicApi;
+
+    public function setPublicApiClient(Client $client): void
+    {
+        $this->publicApi = $client;
+    }
 
     /**
      * Merges code commits from a Multidev environment into the Dev environment.
      *
-     * @authorize
      * @interact
      *
      * @command multidev:merge-to-dev
@@ -37,19 +43,30 @@ class MergeToDevCommand extends TerminusCommand implements SiteAwareInterface
      */
     public function mergeToDev($site_env, $options = ['updatedb' => false,])
     {
-        $site = $this->getSiteById($site_env);
-        $env = $this->getEnv($site_env);
+        $siteEnv = (new SiteEnvResolver($this->publicApi))->resolve($site_env);
 
-        $workflow = $site->getEnvironments()->get('dev')->mergeToDev(
+        // As in 4.x, the merge runs on dev with the multidev as the source. v1 requires
+        // params.fromEnvironment on this route.
+        $payload = $this->publicApi->post(
+            Client::path('/sites/%s/environments/%s/merges/cloud-to-dev', $siteEnv->siteId, 'dev'),
             [
-                'from_environment' => $env->getName(),
-                'updatedb' => $options['updatedb']
+                'siteId' => $siteEnv->siteId,
+                'environment' => 'dev',
+                'params' => [
+                    'fromEnvironment' => $siteEnv->envName,
+                    'updatedb' => (bool) ($options['updatedb'] ?? false),
+                ],
             ]
         );
-        $this->processWorkflow($workflow);
+        $waiter = new WorkflowWaiter(
+            $this->publicApi,
+            (int) $this->getConfig()->get('workflow_polling_delay_ms', WorkflowWaiter::DEFAULT_POLL_DELAY_MS)
+        );
+        $waiter->wait($siteEnv->siteId, (array) $payload);
+
         $this->log()->notice(
             'Merged the {env} environment into dev.',
-            ['env' => $env->getName()]
+            ['env' => $siteEnv->envName]
         );
     }
 }

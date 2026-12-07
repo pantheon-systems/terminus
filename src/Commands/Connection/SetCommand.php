@@ -3,29 +3,37 @@
 namespace Pantheon\Terminus\Commands\Connection;
 
 use Pantheon\Terminus\Commands\TerminusCommand;
-use Pantheon\Terminus\Commands\WorkflowProcessingTrait;
-use Pantheon\Terminus\Site\SiteAwareInterface;
-use Pantheon\Terminus\Site\SiteAwareTrait;
 use Pantheon\Terminus\Exceptions\TerminusException;
+use Pantheon\Terminus\PublicApi\Client;
+use Pantheon\Terminus\PublicApi\PublicApiAwareInterface;
+use Pantheon\Terminus\PublicApi\SiteEnvResolver;
+use Pantheon\Terminus\PublicApi\WorkflowWaiter;
 
 /**
  * Class SetCommand.
  *
+ * Uses the Public API v1: POST /sites/{siteId}/environments/{env}/development-mode/git or
+ * /development-mode/on-server. The uncommitted-changes check reads Environment.developmentMode
+ * and Environment.diffstat from GET /sites/{siteId}/environments.
+ *
  * @package Pantheon\Terminus\Commands\Connection
  */
-class SetCommand extends TerminusCommand implements SiteAwareInterface
+class SetCommand extends TerminusCommand implements PublicApiAwareInterface
 {
-    use SiteAwareTrait;
-    use WorkflowProcessingTrait;
-
     public const COMMIT_ADVICE = 'If you wish to save these changes, use `terminus env:commit {site_env}`.';
     public const UNCOMMITTED_CHANGE_WARNING =
         'This environment has uncommitted changes. Switching the connection mode will discard this work.';
 
+    private Client $publicApi;
+
+    public function setPublicApiClient(Client $client): void
+    {
+        $this->publicApi = $client;
+    }
+
     /**
      * Sets Git or SFTP connection mode on a development environment (excludes Test and Live).
      *
-     * @authorize
      * @interact
      *
      * @command connection:set
@@ -39,15 +47,15 @@ class SetCommand extends TerminusCommand implements SiteAwareInterface
      */
     public function connectionSet($site_env, $mode)
     {
-        $env = $this->getEnv($site_env);
-        $envName = $env->getName();
+        $siteEnv = (new SiteEnvResolver($this->publicApi))->resolve($site_env);
+        $envName = $siteEnv->envName;
         if (in_array($envName, ['test', 'live',])) {
             throw new TerminusException(
                 'Connection mode cannot be set on the {env} environment',
                 ['env' => $envName]
             );
         }
-        if ($env->hasUncommittedChanges()) {
+        if (self::hasUncommittedChanges($siteEnv->environment)) {
             $this->log()->warning(
                 self::UNCOMMITTED_CHANGE_WARNING . ' ' . self::COMMIT_ADVICE,
                 compact('site_env')
@@ -64,7 +72,7 @@ class SetCommand extends TerminusCommand implements SiteAwareInterface
 
         try {
             $mode = strtolower($mode ?? '');
-            $workflow = $env->changeConnectionMode($mode);
+            $route = self::modeRoute($siteEnv->environment, $mode);
         } catch (TerminusException $e) {
             $message = $e->getMessage();
             if (strpos($message, $mode) !== false) {
@@ -74,8 +82,22 @@ class SetCommand extends TerminusCommand implements SiteAwareInterface
             throw $e;
         }
 
+        // Outside the try above, so an API error that mentions the mode is not mistaken for "already set".
+        $payload = $this->publicApi->post(
+            Client::path(
+                '/sites/%s/environments/%s/development-mode/%s',
+                $siteEnv->siteId,
+                $envName,
+                $route
+            ),
+            ['siteId' => $siteEnv->siteId, 'environment' => $envName]
+        );
+        $waiter = new WorkflowWaiter(
+            $this->publicApi,
+            (int) $this->getConfig()->get('workflow_polling_delay_ms', WorkflowWaiter::DEFAULT_POLL_DELAY_MS)
+        );
         try {
-            $this->processWorkflow($workflow);
+            $status = $waiter->wait($siteEnv->siteId, (array) $payload);
         } catch (TerminusException $e) {
             if (strpos($e->getMessage(), 'build_status is building') !== false) {
                 throw new TerminusException(
@@ -86,6 +108,49 @@ class SetCommand extends TerminusCommand implements SiteAwareInterface
             }
             throw $e;
         }
-        $this->log()->notice($workflow->getMessage());
+        $this->log()->notice((string) ($status['activeDescription'] ?? ''));
+    }
+
+    /**
+     * 4.x connection_mode: `sftp` when the environment is in on-server development, else `git`.
+     */
+    private static function connectionMode(array $environment): string
+    {
+        return ($environment['developmentMode'] ?? null) === 'SFTP' ? 'sftp' : 'git';
+    }
+
+    /**
+     * Same rule as 4.x Environment::hasUncommittedChanges(): SFTP mode with a non-empty diffstat.
+     */
+    private static function hasUncommittedChanges(array $environment): bool
+    {
+        return self::connectionMode($environment) === 'sftp'
+            && count((array) ($environment['diffstat'] ?? [])) !== 0;
+    }
+
+    /**
+     * Returns the v1 development-mode route for the requested mode, with the same checks and
+     * messages as 4.x Environment::changeConnectionMode().
+     *
+     * @throws TerminusException
+     */
+    private static function modeRoute(array $environment, string $mode): string
+    {
+        if ($mode === self::connectionMode($environment)) {
+            throw new TerminusException(
+                'The connection mode is already set to {mode}.',
+                compact('mode')
+            );
+        }
+        switch ($mode) {
+            case 'git':
+                return 'git';
+            case 'sftp':
+                return 'on-server';
+            default:
+                throw new TerminusException(
+                    'You must specify the mode as either sftp or git.'
+                );
+        }
     }
 }
