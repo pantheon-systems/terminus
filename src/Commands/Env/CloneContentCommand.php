@@ -3,33 +3,38 @@
 namespace Pantheon\Terminus\Commands\Env;
 
 use Pantheon\Terminus\Commands\TerminusCommand;
-use Pantheon\Terminus\Commands\WorkflowProcessingTrait;
 use Pantheon\Terminus\Exceptions\TerminusException;
-use Pantheon\Terminus\Models\Environment;
-use Pantheon\Terminus\Models\Workflow;
-use Pantheon\Terminus\Site\SiteAwareInterface;
-use Pantheon\Terminus\Site\SiteAwareTrait;
+use Pantheon\Terminus\PublicApi\Client;
+use Pantheon\Terminus\PublicApi\PublicApiAwareInterface;
+use Pantheon\Terminus\PublicApi\SiteEnv;
 
 /**
  * Class CloneContentCommand
  *
+ * Uses the Public API v1: the site (framework) and the environments (initialization, DNS zone) from
+ * GET /sites/{siteId} and GET /sites/{siteId}/environments, then
+ * POST /sites/{siteId}/environments/{target}/files/clone and .../database/clone.
+ *
  * @package Pantheon\Terminus\Commands\Env
  */
-class CloneContentCommand extends TerminusCommand implements SiteAwareInterface
+class CloneContentCommand extends TerminusCommand implements PublicApiAwareInterface
 {
-    use SiteAwareTrait;
-    use WorkflowProcessingTrait;
+    use PublicApiEnvTrait;
 
     /**
-     * @var Environment
+     * @var SiteEnv The site and source environment.
      */
-    private $source_env;
+    private $source;
 
     /**
-     * @var Environment
+     * @var array The v1 Site.
+     */
+    private $site;
+
+    /**
+     * @var array The target v1 Environment.
      */
     private $target_env;
-
 
     /**
      * Clones database/files from one environment to another environment.
@@ -41,7 +46,6 @@ class CloneContentCommand extends TerminusCommand implements SiteAwareInterface
      * will need an entry in your pantheon.yml in order to search all the
      * sites in your install.  See https://docs.pantheon.io/guides/multisite/search-replace.
      *
-     * @authorize
      * @interact
      *
      * @command env:clone-content
@@ -94,27 +98,25 @@ class CloneContentCommand extends TerminusCommand implements SiteAwareInterface
             );
         }
 
-        $this->requireSiteIsNotFrozen($site_env);
-        $site = $this->getSiteById($site_env);
-        $this->source_env = $this->getEnv($site_env);
-        $this->target_env = $site->getEnvironments()->get($target_env);
+        [$this->source, $this->site, $environments] = $this->resolveUnfrozenSiteEnv($site_env);
+        $this->target_env = self::findEnvironment($environments, (string) $target_env);
 
-        if ($this->source_env->id === $target_env) {
+        if ($this->source->envName === $target_env) {
             $this->log()->notice(
                 'The clone has been skipped because the source and target environments are the same.'
             );
             return;
         }
 
-        $this->checkForInitialization($this->source_env, 'from');
+        $this->checkForInitialization($this->source->environment, 'from');
         $this->checkForInitialization($this->target_env, 'into');
         if (
             !$this->confirm(
                 'Are you sure you want to clone content from {from} to {to} on {site}?',
                 [
-                    'from' => $this->source_env->getName(),
-                    'site' => $site->getName(),
-                    'to' => $this->target_env->getName(),
+                    'from' => $this->source->envName,
+                    'site' => $this->source->siteName,
+                    'to' => $this->targetName(),
                 ]
             )
         ) {
@@ -134,25 +136,25 @@ class CloneContentCommand extends TerminusCommand implements SiteAwareInterface
      * Checks to see whether the indicated environment is initialized and stops
      * the process if it isn't
      *
-     * @param Environment $env
+     * @param array $env The v1 Environment.
      * @param string $direction "into" or "from" are recommended.
      *
      * @throws TerminusException Thrown if the passed-in environment is not
      *     initialized
      */
-    private function checkForInitialization(Environment $env, $direction = '')
+    private function checkForInitialization(array $env, $direction = '')
     {
-        if (!$env->isInitialized()) {
+        if (!self::isInitialized($env)) {
             throw new TerminusException(
                 "{site}'s {env} environment cannot be cloned {direction} because it has not been initialized. "
-                . 'Please run `env:deploy {env}` to initialize it.',
-                ['direction' => $direction, 'env' => $env]
+                . 'Please run `env:deploy {site}.{env}` to initialize it.',
+                ['direction' => $direction, 'env' => $env['id'] ?? '', 'site' => $this->source->siteName]
             );
         }
     }
 
     /**
-     * Emits the cloning notice and clones runs the database cloning
+     * Emits the cloning notice and runs the database cloning
      *
      * @param array $options Options to be sent to the API
      *    boolean cc Whether or not to clear caches
@@ -160,29 +162,33 @@ class CloneContentCommand extends TerminusCommand implements SiteAwareInterface
      */
     private function cloneDatabase(array $options)
     {
-        $params = [
-            'clear_cache' => $options['cc'],
-            'updatedb' => $options['updatedb'],
+        $body = $this->cloneBody() + [
+            'clearCache' => (bool) $options['cc'],
+            'updateDb' => (bool) $options['updatedb'],
         ];
-        if ($options['from-url'] != '') {
-            $params['from_url'] = $options['from-url'];
-        }
-        if ($options['to-url'] != '') {
-            $params['to_url'] = $options['to-url'];
+        // Only add wp_replace_siteurl for WordPress sites (Environment::cloneDatabase()).
+        if (in_array(self::siteFramework($this->site), ['WORDPRESS', 'WORDPRESS_NETWORK'], true)) {
+            if (!empty($options['from-url']) && !empty($options['to-url'])) {
+                $from_url = $options['from-url'];
+                $to_url = $options['to-url'];
+            } else {
+                // Automatically detect environment URLs for search-replace
+                $from_url = 'https://' . self::environmentDomain($this->source->siteName, $this->source->environment);
+                $to_url = 'https://' . self::environmentDomain($this->source->siteName, $this->target_env);
+            }
+            $body['wpReplaceSiteURL'] = ['fromUrl' => $from_url, 'toUrl' => $to_url];
         }
         $this->emitNotice('database');
-        $this->runClone(
-            $this->target_env->cloneDatabase($this->source_env, $params)
-        );
+        $this->runClone('database', $body);
     }
 
     /**
-     * Emits the cloning notice and clones runs the files cloning
+     * Emits the cloning notice and runs the files cloning
      */
     private function cloneFiles()
     {
         $this->emitNotice('files');
-        $this->runClone($this->target_env->cloneFiles($this->source_env));
+        $this->runClone('files', $this->cloneBody());
     }
 
     /**
@@ -195,20 +201,43 @@ class CloneContentCommand extends TerminusCommand implements SiteAwareInterface
         $this->log()->notice(
             "Cloning {$element} from {source} environment to {target} environment",
             [
-                'source' => $this->source_env->getName(),
-                'target' => $this->target_env->getName(),
+                'source' => $this->source->envName,
+                'target' => $this->targetName(),
             ]
         );
     }
 
     /**
-     * Runs the clone workflow with a progress bar
+     * Starts the clone workflow, waits for it and logs its message.
      *
-     * @param Workflow $workflow
+     * @param string $element "files" or "database".
+     * @param array $body
      */
-    private function runClone(Workflow $workflow)
+    private function runClone(string $element, array $body)
     {
-        $this->processWorkflow($workflow);
-        $this->log()->notice($workflow->getMessage());
+        $payload = $this->publicApi->post(
+            Client::path(
+                '/sites/%s/environments/%s/%s/clone',
+                $this->source->siteId,
+                $this->targetName(),
+                $element
+            ),
+            $body
+        );
+        $this->logWorkflowMessage($this->waitForPublicApiWorkflow($this->source->siteId, $payload));
+    }
+
+    private function cloneBody(): array
+    {
+        return [
+            'siteId' => $this->source->siteId,
+            'environment' => $this->targetName(),
+            'fromEnvironment' => $this->source->envName,
+        ];
+    }
+
+    private function targetName(): string
+    {
+        return (string) ($this->target_env['id'] ?? '');
     }
 }
