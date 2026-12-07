@@ -250,7 +250,7 @@ class MultidevCommandsTest extends TestCase
 
         $this->assertInstanceOf(RowsOfFields::class, $table);
         $this->assertSame([
-            [
+            'md1' => [
                 'id' => 'md1',
                 'created' => 1793647928,
                 'domain' => 'md1-my-site.pantheonsite.io',
@@ -258,11 +258,11 @@ class MultidevCommandsTest extends TestCase
                 'locked' => true,
                 'initialized' => true,
             ],
-            [
+            'md2' => [
                 'id' => 'md2',
                 'created' => 1793657596,
                 'domain' => 'md2-my-site.pantheonsite.io',
-                'onserverdev' => false,
+                'onserverdev' => null,
                 'locked' => false,
                 'initialized' => true,
             ],
@@ -283,8 +283,9 @@ class MultidevCommandsTest extends TestCase
 
         $rows = $command->listMultidevs(self::SITE_ID)->getArrayCopy();
 
-        $this->assertSame('md1-my-site.pantheonsite.io', $rows[0]['domain']);
-        $this->assertNull($rows[0]['created']);
+        $this->assertSame(['md1'], array_keys($rows));
+        $this->assertSame('md1-my-site.pantheonsite.io', $rows['md1']['domain']);
+        $this->assertNull($rows['md1']['created']);
     }
 
     public function testListWarnsWhenThereAreNoMultidevs(): void

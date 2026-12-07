@@ -76,7 +76,12 @@ class ListCommand extends TerminusCommand implements PublicApiAwareInterface
             : Pager::nodes((array) $this->publicApi->get($path, ['first' => self::DEFAULT_LIMIT]));
 
         $now = time();
-        $rows = array_map(fn (array $status) => self::workflowRow($status, $now), $statuses);
+        // Keyed by workflow ID, as 4.x's collection serialize() was (JSON prints an object).
+        $rows = [];
+        foreach ($statuses as $status) {
+            $row = self::workflowRow($status, $now);
+            $rows[$row['id']] = $row;
+        }
         if (count($rows) === 0) {
             $this->log()->warning('No workflows have been run on {site}.', ['site' => $siteName]);
         }

@@ -108,6 +108,7 @@ class WorkflowCommandsTest extends TestCase
             'GET /v1/sites/' . self::SITE_ID . '/workflows?first=100',
         ], $h->sent());
         $rows = $table->getArrayCopy();
+        $this->assertSame(['w1', 'w2', 'w3', 'w4', 'w5'], array_keys($rows), 'rows are keyed by workflow ID');
         $this->assertSame([
             'id' => 'w1',
             'env' => 'dev',
@@ -117,13 +118,13 @@ class WorkflowCommandsTest extends TestCase
             'time' => '30s',
             'finished_at' => 1793647958,
             'started_at' => 1793647928,
-        ], $rows[0]);
-        $this->assertSame('failed', $rows[1]['status']);
-        $this->assertSame('Pantheon', $rows[1]['user']);
-        $this->assertSame('running', $rows[2]['status']);
-        $this->assertNull($rows[2]['finished_at']);
-        $this->assertSame('stalled', $rows[3]['status']);
-        $this->assertSame('failed', $rows[4]['status']);
+        ], $rows['w1']);
+        $this->assertSame('failed', $rows['w2']['status']);
+        $this->assertSame('Pantheon', $rows['w2']['user']);
+        $this->assertSame('running', $rows['w3']['status']);
+        $this->assertNull($rows['w3']['finished_at']);
+        $this->assertSame('stalled', $rows['w4']['status']);
+        $this->assertSame('failed', $rows['w5']['status']);
     }
 
     public function testListAllWalksBackWithStartUntilNothingNew(): void
@@ -139,7 +140,7 @@ class WorkflowCommandsTest extends TestCase
 
         $rows = $command->wfList('my-site', ['all' => true])->getArrayCopy();
 
-        $this->assertSame(['w1', 'w2', 'w3'], array_column($rows, 'id'));
+        $this->assertSame(['w1', 'w2', 'w3'], array_keys($rows));
         $base = 'GET /v1/sites/' . self::SITE_ID . '/workflows?first=200';
         $this->assertSame([
             'GET /v1/sites/by-name/my-site',

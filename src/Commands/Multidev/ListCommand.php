@@ -64,12 +64,14 @@ class ListCommand extends TerminusCommand implements PublicApiAwareInterface
                 continue;
             }
             // Output contract (same field names and values as 4.x).
-            $rows[] = [
+            // Keyed by environment ID, as 4.x's collection serialize() was (JSON prints an object).
+            $rows[$id] = [
                 'id' => $id,
                 // 4.x printed the unix timestamp; v1 sends ISO 8601, so convert it back.
                 'created' => self::toTimestamp($environment['createdAt'] ?? null),
                 'domain' => sprintf('%s-%s.%s', $id, $siteName, $environment['dnsZone'] ?? ''),
-                'onserverdev' => ($environment['developmentMode'] ?? null) === 'SFTP',
+                // 4.x printed the raw on_server_development attribute, which is null (absent) unless set.
+                'onserverdev' => ($environment['developmentMode'] ?? null) === 'SFTP' ? true : null,
                 'locked' => (bool) ($environment['isLocked'] ?? false),
                 // 4.x always reported multidevs as initialized (only test and live can be uninitialized).
                 'initialized' => true,
