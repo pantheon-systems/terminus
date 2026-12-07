@@ -5,6 +5,9 @@ namespace Pantheon\Terminus\Commands\Remote;
 /**
  * Class WPCommand
  * A command to proxy WP-CLI commands on an environment using SSH
+ *
+ * Uses the Public API v1 for the site and environment lookups (see SSHBaseCommand).
+ *
  * @package Pantheon\Terminus\Commands\Remote
  */
 class WPCommand extends SSHBaseCommand
@@ -16,8 +19,6 @@ class WPCommand extends SSHBaseCommand
 
     /**
      * Runs a WP-CLI command remotely on a site environment.
-     *
-     * @authorize
      *
      * @command remote:wp
      * @aliases wp
