@@ -7,6 +7,7 @@ namespace Pantheon\Terminus\Helpers;
 use League\Container\ContainerAwareInterface;
 use League\Container\ContainerAwareTrait;
 use Pantheon\Terminus\Config\ConfigAwareTrait;
+use Pantheon\Terminus\Exceptions\TerminusAlreadyExistsException;
 use Pantheon\Terminus\Exceptions\TerminusException;
 use Pantheon\Terminus\Helpers\Traits\CommandExecutorTrait;
 use Pantheon\Terminus\ProgressBars\ProcessProgressBar;
@@ -183,6 +184,39 @@ class LocalMachineHelper implements ConfigAwareInterface, ContainerAwareInterfac
         $process->setTimeout($config->get('timeout'));
 
         return $process;
+    }
+
+    /**
+     * Clones the Git repository.
+     *
+     * @param string $gitUrl
+     * @param string $path
+     * @param bool $overrideIfExists
+     * @param string $branch
+     *   The branch to clone. Defaults to remote HEAD pointer.
+     *
+     * @throws \Pantheon\Terminus\Exceptions\TerminusAlreadyExistsException
+     * @throws \Pantheon\Terminus\Exceptions\TerminusException
+     */
+    public function cloneGitRepository(
+        string $gitUrl,
+        string $path,
+        bool $overrideIfExists = false,
+        string $branch = ''
+    ): void {
+        if (is_dir($path . DIRECTORY_SEPARATOR . '.git')) {
+            if (!$overrideIfExists) {
+                throw new TerminusAlreadyExistsException(sprintf('The repository already exists in %s', $path));
+            }
+
+            if ('' !== trim($path, DIRECTORY_SEPARATOR . ' ')) {
+                $this->executeUnbuffered('rm -rf "%s"', [$path]);
+            }
+        }
+
+        $additionalOptions = $branch ? sprintf('--branch %s', $branch) : '';
+
+        $this->executeUnbuffered('git clone %s %s %s', [$gitUrl, $path, $additionalOptions]);
     }
 
     /**

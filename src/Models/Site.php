@@ -13,6 +13,7 @@ use Pantheon\Terminus\Collections\SiteOrganizationMemberships;
 use Pantheon\Terminus\Collections\SiteUserMemberships;
 use Pantheon\Terminus\Collections\Workflows;
 use Pantheon\Terminus\Exceptions\TerminusException;
+use Pantheon\Terminus\Friends\LocalCopiesTrait;
 use Pantheon\Terminus\Friends\OrganizationsInterface;
 use Pantheon\Terminus\Friends\OrganizationsTrait;
 use Pantheon\Terminus\Helpers\Utility\SiteFramework;
@@ -28,6 +29,7 @@ class Site extends TerminusModel implements
 {
     use ContainerAwareTrait;
     use OrganizationsTrait;
+    use LocalCopiesTrait;
 
     /**
      *
@@ -581,6 +583,20 @@ class Site extends TerminusModel implements
     public function valid(): bool
     {
         return (bool)$this->id;
+    }
+
+    /**
+     * Returns the path to the site local copy directory.
+     *
+     * @param string|null $siteDirName
+     *
+     * @return string
+     *
+     * @throws TerminusException
+     */
+    public function getLocalCopyDir(?string $siteDirName = null): string
+    {
+        return $this->getLocalCopiesSiteDir($siteDirName ?? $this->getName());
     }
 
     public function __toString()
