@@ -2,26 +2,28 @@
 
 namespace Pantheon\Terminus\Commands\Search;
 
+use Pantheon\Terminus\Commands\SiteAddonTrait;
 use Pantheon\Terminus\Commands\TerminusCommand;
-use Pantheon\Terminus\Commands\WorkflowProcessingTrait;
-use Pantheon\Terminus\Site\SiteAwareInterface;
-use Pantheon\Terminus\Site\SiteAwareTrait;
 use Pantheon\Terminus\Exceptions\TerminusException;
+use Pantheon\Terminus\PublicApi\PublicApiAwareInterface;
+use Pantheon\Terminus\PublicApi\SiteEnvResolver;
 
 /**
- * Class EnableCommand
+ * Class EnableCommand.
+ *
+ * Uses the Public API v1: GET /sites/{siteId} (for the framework), then
+ * PUT /sites/{siteId}/addons/{INDEXSERVER|ELASTICSEARCH}?enable=true.
+ *
  * @package Pantheon\Terminus\Commands\Search
  */
-class EnableCommand extends TerminusCommand implements SiteAwareInterface
+class EnableCommand extends TerminusCommand implements PublicApiAwareInterface
 {
-    use SiteAwareTrait;
-    use WorkflowProcessingTrait;
+    use SiteAddonTrait;
     use SearchFlavorTrait;
 
     /**
      * Enables search indexing add-on for a site.
      *
-     * @authorize
      * @interact
      *
      * @command search:enable
@@ -38,29 +40,28 @@ class EnableCommand extends TerminusCommand implements SiteAwareInterface
      */
     public function enable($site_id, array $options = ['flavor' => null])
     {
-        $site = $this->getSiteById($site_id);
-        $framework = $site->getFramework();
+        $resolver = new SiteEnvResolver($this->publicApi);
+        $siteId = $resolver->resolveSiteId($site_id);
+        $framework = self::siteFramework($resolver->getSite($siteId));
 
         // Determine flavor
         $flavor = $this->determineFlavor($options['flavor'], $framework);
 
         // Validate flavor for framework
-        $this->validateFlavorForFramework($flavor, $framework, $site);
+        $this->validateFlavorForFramework($flavor, $framework);
 
         // Enable the appropriate search engine
         if ($flavor === 'elasticsearch') {
-            $workflow = $site->getElasticsearch()->enable();
             $this->log()->notice('Enabling Elasticsearch for {site}...', ['site' => $site_id]);
+            $this->setSiteAddon($siteId, 'ELASTICSEARCH', true);
         } else {
-            $workflow = $site->getSolr()->enable();
             $this->log()->notice('Enabling Solr for {site}...', ['site' => $site_id]);
+            $this->setSiteAddon($siteId, 'INDEXSERVER', true);
         }
 
-        $this->processWorkflow($workflow);
-        $this->log()->notice($workflow->getMessage());
-
         // Provide documentation link for successful Elasticsearch enablement
-        if ($flavor === 'elasticsearch' && $workflow->isSuccessful()) {
+        // (setSiteAddon() throws unless the workflow succeeded).
+        if ($flavor === 'elasticsearch') {
             $this->log()->notice(
                 'Read the documentation to complete the Elasticsearch configuration for your site: ' .
                 'https://docs.pantheon.io/pantheon-search'
@@ -73,10 +74,9 @@ class EnableCommand extends TerminusCommand implements SiteAwareInterface
      *
      * @param string $flavor The search flavor
      * @param \Pantheon\Terminus\Helpers\Utility\SiteFramework $framework The site framework
-     * @param \Pantheon\Terminus\Models\Site $site The site model
      * @throws TerminusException
      */
-    private function validateFlavorForFramework($flavor, $framework, $site)
+    private function validateFlavorForFramework($flavor, $framework)
     {
         // Block Drupal sites from using Elasticsearch
         if (
