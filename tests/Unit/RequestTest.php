@@ -293,7 +293,6 @@ class RequestTest extends TestCase
         $request->setContainer($container);
 
         $method = new \ReflectionMethod(Request::class, 'terminusCommand');
-        $method->setAccessible(true);
         return json_decode($method->invoke($request), true);
     }
 
@@ -343,7 +342,6 @@ class RequestTest extends TestCase
         $request->setContainer($container);
 
         $method = new \ReflectionMethod(Request::class, 'terminusCommand');
-        $method->setAccessible(true);
         $header = json_decode($method->invoke($request), true);
 
         $this->assertSame('remote:drush', $header['command']);

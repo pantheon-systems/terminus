@@ -14,6 +14,7 @@
 ( ) 8.3
 ( ) 8.4
 ( ) 8.5
+( ) 8.6
 
 ### Terminus Version
 <!-- Please note which version of Terminus you are using. -->
