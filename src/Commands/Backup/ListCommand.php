@@ -4,20 +4,25 @@ namespace Pantheon\Terminus\Commands\Backup;
 
 use Consolidation\OutputFormatters\StructuredData\RowsOfFields;
 use Pantheon\Terminus\Commands\StructuredListTrait;
+use Pantheon\Terminus\Commands\TerminusCommand;
+use Pantheon\Terminus\PublicApi\PublicApiAwareInterface;
+use Pantheon\Terminus\PublicApi\SiteEnvResolver;
 
 /**
  * Class ListCommand.
  *
+ * Uses the Public API v1: GET /sites/{siteId}/environments/{env}/backups.
+ *
  * @package Pantheon\Terminus\Commands\Backup
  */
-class ListCommand extends BackupCommand
+class ListCommand extends TerminusCommand implements PublicApiAwareInterface
 {
+    use PublicApiBackupsTrait;
     use StructuredListTrait;
 
     /**
      * Lists backups for a specific site and environment.
      *
-     * @authorize
      * @filter-output
      * @interact
      *
@@ -43,13 +48,25 @@ class ListCommand extends BackupCommand
      */
     public function listBackups($site_env, array $options = ['element' => 'all',])
     {
-        $env = $this->getEnv($site_env);
+        $siteEnv = (new SiteEnvResolver($this->publicApi))->resolve($site_env);
 
-        $backups = $env->getBackups()->filterForFinished();
-        $element = $this->getElement($options['element']);
+        $rows = self::filterFinishedBackups($this->getBackupRows($siteEnv->siteId, $siteEnv->envName));
+        $element = self::backupElement($options['element'] ?? 'all');
         if ($element !== null) {
-            $backups->filterForElement($element);
+            $rows = self::filterBackupsByElement($rows, $element);
         }
-        return $this->getRowsOfFields($backups);
+
+        // Same shape and rendering as StructuredListTrait::getRowsOfFields() gave the Backups
+        // collection: rows keyed by the 4.x catalog key, e.g. "1659226642_backup_files".
+        $data = [];
+        foreach ($rows as $row) {
+            $data[$row['id']] = self::serializeBackupRow($row);
+        }
+        if (count($data) === 0) {
+            $this->log()->warning('You have no backups.');
+        }
+        $table = new RowsOfFields($data);
+        $table = $this->addBooleanRenderer($table);
+        return $this->addDatetimeRenderer($table, ['date', 'expiry']);
     }
 }
