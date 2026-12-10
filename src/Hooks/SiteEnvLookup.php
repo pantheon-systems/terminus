@@ -4,8 +4,6 @@ namespace Pantheon\Terminus\Hooks;
 
 use Consolidation\AnnotatedCommand\AnnotationData;
 use Pantheon\Terminus\Config\ConfigAwareTrait;
-use Pantheon\Terminus\Site\SiteAwareInterface;
-use Pantheon\Terminus\Site\SiteAwareTrait;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use Robo\Contract\ConfigAwareInterface;
@@ -14,10 +12,9 @@ use Robo\Contract\ConfigAwareInterface;
  * Class SiteEnvLookup
  * @package Pantheon\Terminus
  */
-class SiteEnvLookup implements ConfigAwareInterface, SiteAwareInterface, LoggerAwareInterface
+class SiteEnvLookup implements ConfigAwareInterface, LoggerAwareInterface
 {
     use ConfigAwareTrait;
-    use SiteAwareTrait;
     use LoggerAwareTrait;
 
     /**
@@ -192,8 +189,10 @@ class SiteEnvLookup implements ConfigAwareInterface, SiteAwareInterface, LoggerA
             return ['',''];
         }
 
+        // Use the site UUID from the remote as-is. Every command accepts a UUID wherever
+        // it accepts a site name, so this needs no API call and works the same for
+        // commands on pantheonapi and on Public API v1.
         $site_id = $matches[1];
-        $site = $this->getSiteById($site_id);
 
         // Get the current branch
         $env = exec('git rev-parse --abbrev-ref HEAD');
@@ -201,7 +200,7 @@ class SiteEnvLookup implements ConfigAwareInterface, SiteAwareInterface, LoggerA
             $env = 'dev';
         }
 
-        return [$site->getName(), $env];
+        return [$site_id, $env];
     }
 
     /**
