@@ -2,31 +2,38 @@
 
 namespace Pantheon\Terminus\Commands\Secret\Site;
 
-use Pantheon\Terminus\Site\SiteAwareTrait;
-use Pantheon\Terminus\Site\SiteAwareInterface;
-use Pantheon\Terminus\Exceptions\TerminusException;
-use Pantheon\Terminus\Commands\Secret\SecretBaseCommand;
+use Pantheon\Terminus\Commands\TerminusCommand;
+use Pantheon\Terminus\PublicApi\Client;
+use Pantheon\Terminus\PublicApi\PublicApiAwareInterface;
+use Pantheon\Terminus\PublicApi\PublicApiException;
+use Pantheon\Terminus\PublicApi\SiteEnvResolver;
 
 /**
  * Class DeleteCommand.
  *
  * Delete secret by name.
  *
+ * Uses the Public API v1: DELETE /sites/{siteId}/secrets/{name}, or
+ * DELETE /secrets/{name}/overrides/{env}?siteId={siteId} for an environment override.
+ *
  * @package Pantheon\Terminus\Commands\Secret\Site
  */
-class DeleteCommand extends SecretBaseCommand implements SiteAwareInterface
+class DeleteCommand extends TerminusCommand implements PublicApiAwareInterface
 {
-    use SiteAwareTrait;
+    private Client $publicApi;
+
+    public function setPublicApiClient(Client $client): void
+    {
+        $this->publicApi = $client;
+    }
 
     /**
      * Delete given secret for a specific site.
      *
-     * @authorize
-     *
      * @command secret:site:delete
      * @aliases secret-delete, secret:delete
      *
-     * @option boolean $debug Run command in debug mode
+     * @option boolean $debug Accepted for compatibility; use -vvv to see the API requests
      *
      * @param string $siteenv <site_name>, site UUID, or <site.env> for environment-specific secrets
      * @param string $name The secret name
@@ -35,10 +42,7 @@ class DeleteCommand extends SecretBaseCommand implements SiteAwareInterface
      * @usage <site[.env]> <name> Delete given secret.
      * @usage <site[.env]> <name> --debug Delete given secret (debug mode).
      *
-     * @throws \GuzzleHttp\Exception\GuzzleException
      * @throws \Pantheon\Terminus\Exceptions\TerminusException
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
      */
     public function deleteSecret($siteenv, string $name, array $options = ['debug' => false])
     {
@@ -49,12 +53,19 @@ class DeleteCommand extends SecretBaseCommand implements SiteAwareInterface
             $env_name = null;
         }
 
-        $site = $this->getSiteById($site_id);
-        $this->setupRequest();
-        $result = $this->secretsApi->deleteSecret($site->id, $name, $env_name, $options['debug']);
-        if ($result->isError()) {
+        $siteId = (new SiteEnvResolver($this->publicApi))->resolveSiteId($site_id);
+        try {
+            if ($env_name) {
+                $this->publicApi->delete(
+                    Client::path('/secrets/%s/overrides/%s', $name, $env_name),
+                    ['siteId' => $siteId]
+                );
+            } else {
+                $this->publicApi->delete(Client::path('/sites/%s/secrets/%s', $siteId, $name));
+            }
+        } catch (PublicApiException $e) {
             $this->log()->error('An error happened when trying to delete the secret.');
-            throw new TerminusException($result->getData());
+            throw $e;
         }
         $success_message = 'Secret successfully deleted.';
         if ($env_name) {
