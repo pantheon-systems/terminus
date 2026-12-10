@@ -12,6 +12,7 @@ class CreateCommandKeepForTest extends TestCase
     {
         $command = new CreateCommand();
         $reflection = new \ReflectionMethod($command, 'validateKeepFor');
+        $reflection->setAccessible(true);
         return $reflection->invoke($command, $keepFor);
     }
 
