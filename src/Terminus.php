@@ -15,6 +15,7 @@ use Pantheon\Terminus\DataStore\DataStoreAwareInterface;
 use Pantheon\Terminus\DataStore\DataStoreAwareTrait;
 use Pantheon\Terminus\DataStore\FileStore;
 use Pantheon\Terminus\Helpers\LocalMachineHelper;
+use Pantheon\Terminus\Helpers\RemovedCommands;
 use Pantheon\Terminus\Helpers\Traits\CommandExecutorTrait;
 use Pantheon\Terminus\Helpers\Utility\TraceId;
 use Pantheon\Terminus\Helpers\Utility\Timing;
@@ -181,6 +182,7 @@ EOD;
             $application->add($selfUpdateCommand);
         }
 
+        RemovedCommands::register($application);
         $this->setApplication($application);
         $this->runner = new RoboRunner();
         $this->runner->setContainer($container);
@@ -376,8 +378,6 @@ EOD;
             'Pantheon\\Terminus\\Hooks\\Interacter',
             'Pantheon\\Terminus\\Hooks\\RoleValidator',
             'Pantheon\\Terminus\\Hooks\\SiteEnvLookup',
-            'Pantheon\\Terminus\\Commands\\AliasesCommand',
-            'Pantheon\\Terminus\\Commands\\ArtCommand',
             'Pantheon\\Terminus\\Commands\\Auth\\LoginCommand',
             'Pantheon\\Terminus\\Commands\\Auth\\LogoutCommand',
             'Pantheon\\Terminus\\Commands\\Auth\\WhoamiCommand',
@@ -426,11 +426,6 @@ EOD;
             'Pantheon\\Terminus\\Commands\\Import\\DatabaseCommand',
             'Pantheon\\Terminus\\Commands\\Import\\FilesCommand',
             'Pantheon\\Terminus\\Commands\\Import\\SiteCommand',
-            'Pantheon\\Terminus\\Commands\\Local\\CloneCommand',
-            'Pantheon\\Terminus\\Commands\\Local\\CommitAndPushCommand',
-            'Pantheon\\Terminus\\Commands\\Local\\DockerizeCommand',
-            'Pantheon\\Terminus\\Commands\\Local\\GetLiveDBCommand',
-            'Pantheon\\Terminus\\Commands\\Local\\GetLiveFilesCommand',
             'Pantheon\\Terminus\\Commands\\Lock\\DisableCommand',
             'Pantheon\\Terminus\\Commands\\Lock\\EnableCommand',
             'Pantheon\\Terminus\\Commands\\Lock\\InfoCommand',

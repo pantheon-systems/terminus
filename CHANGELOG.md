@@ -3,6 +3,10 @@ All notable changes to this project will be documented in this file. This projec
 
 ## 4.3.6-dev
 
+### Removed
+
+- **Breaking:** Removed the unsupported `local:clone`, `local:commitAndPush`, `local:dockerize`, `local:getLiveDB`, `local:getLiveFiles`, `aliases` (and its `drush:aliases` alias), `art` and `art:list` commands (DEVX-8058)
+
 ## 4.3.5 - 2026-11-09
 
 ### Changed
