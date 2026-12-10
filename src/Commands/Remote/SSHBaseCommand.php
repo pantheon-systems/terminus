@@ -5,8 +5,10 @@ namespace Pantheon\Terminus\Commands\Remote;
 use Pantheon\Terminus\Commands\TerminusCommand;
 use Pantheon\Terminus\Exceptions\TerminusProcessException;
 use Pantheon\Terminus\Helpers\LocalMachineHelper;
-use Pantheon\Terminus\Models\Environment;
-use Pantheon\Terminus\Models\Site;
+use Pantheon\Terminus\Helpers\Utility\SshConnectionInfo;
+use Pantheon\Terminus\PublicApi\Client;
+use Pantheon\Terminus\PublicApi\PublicApiAwareInterface;
+use Pantheon\Terminus\PublicApi\SiteEnvResolver;
 use Pantheon\Terminus\Site\SiteAwareInterface;
 use Pantheon\Terminus\Site\SiteAwareTrait;
 use Pantheon\Terminus\Helpers\Utility\TraceId;
@@ -17,9 +19,16 @@ use Symfony\Component\Process\Process;
  *
  * Base class for Terminus commands that deal with sending SSH commands.
  *
+ * Uses the Public API v1 for its lookups: the site from GET /sites/by-name/{name} and GET /sites/{siteId}
+ * (Node.js check), and the environment from GET /sites/{siteId}/environments (Git mode warning). The SSH
+ * command itself runs locally, as before.
+ *
+ * SiteAwareTrait stays mixed in only for plugins that extend this class and call its helpers (e.g.
+ * terminus-pegtest-plugin uses getSiteEnv()); the base class itself does not use the legacy API.
+ *
  * @package Pantheon\Terminus\Commands\Remote
  */
-abstract class SSHBaseCommand extends TerminusCommand implements SiteAwareInterface
+abstract class SSHBaseCommand extends TerminusCommand implements SiteAwareInterface, PublicApiAwareInterface
 {
     use SiteAwareTrait;
 
@@ -33,17 +42,30 @@ abstract class SSHBaseCommand extends TerminusCommand implements SiteAwareInterf
      */
     protected $command = '';
     /**
-     * @var Environment
+     * @var Client
+     */
+    private $publicApi;
+    /**
+     * @var string The site's UUID.
+     */
+    private $siteId;
+    /**
+     * @var string The site's machine name, for log messages.
+     */
+    private $siteName;
+    /**
+     * @var array The v1 Environment object (id, developmentMode, ...).
      */
     private $environment;
-    /**
-     * @var Site
-     */
-    private $site;
     /**
      * @var bool
      */
     protected $progressAllowed;
+
+    public function setPublicApiClient(Client $client): void
+    {
+        $this->publicApi = $client;
+    }
 
     /**
      * Define the environment and site properties
@@ -54,10 +76,15 @@ abstract class SSHBaseCommand extends TerminusCommand implements SiteAwareInterf
      */
     protected function prepareEnvironment($site_env)
     {
-        $this->site = $this->getSiteById($site_env);
-        $this->environment = $this->getEnv($site_env);
+        $resolver = new SiteEnvResolver($this->publicApi);
+        [$site_name, $env_name] = SiteEnvResolver::parse((string) $site_env);
+        $this->siteId = $resolver->resolveSiteId($site_name);
+        $site = $resolver->getSite($this->siteId);
+        $this->siteName = (string) ($site['machineName'] ?? $site_name);
+        $this->environment = $resolver->getEnvironment($this->siteId, $env_name);
 
-        if ($this->site->isNodejs()) {
+        // 4.x read the legacy site.framework; v1 has the framework only on the site's upstream.
+        if (strtoupper((string) ($site['upstream']['framework'] ?? '')) === 'NODEJS') {
             throw new TerminusProcessException(
                 'This command is not supported for Node.js sites.'
             );
@@ -116,8 +143,8 @@ abstract class SSHBaseCommand extends TerminusCommand implements SiteAwareInterf
             $this->log()->notice(
                 'Command: {site}.{env} -- {command} [Exit: {exit}] (Attempt {attempt}/{max_attempts})',
                 [
-                    'site' => $this->site->getName(),
-                    'env' => $this->environment->id,
+                    'site' => $this->siteName,
+                    'env' => $this->getEnvironmentId(),
                     'command' => $command_summary,
                     'exit' => $ssh_data['exit_code'],
                     'attempt' => $attempt + 1,
@@ -143,8 +170,8 @@ abstract class SSHBaseCommand extends TerminusCommand implements SiteAwareInterf
 
         $error_message = sprintf(
             'Command: %s.%s -- %s [Exit: %d] (All attempts failed)',
-            $this->site->getName(),
-            $this->environment->id,
+            $this->siteName,
+            $this->getEnvironmentId(),
             $command_summary,
             $ssh_data['exit_code']
         );
@@ -204,14 +231,25 @@ abstract class SSHBaseCommand extends TerminusCommand implements SiteAwareInterf
     /**
      * Validates that the environment's connection mode is appropriately set.
      *
-     * @param \Pantheon\Terminus\Models\Environment $environment
+     * @param array $environment The v1 Environment object.
      */
-    protected function validateEnvironment(Environment $environment)
+    protected function validateEnvironment(array $environment)
     {
-        // Only warn in dev / multidev.
-        if ($environment->isDevelopment()) {
-            $this->validateConnectionMode($environment->get('connection_mode'));
+        // Only warn in dev / multidev (Environment::isDevelopment() in 4.x).
+        if (!in_array((string) ($environment['id'] ?? ''), ['test', 'live'], true)) {
+            // v1 developmentMode is SFTP|GIT; validateConnectionMode() keeps the 4.x lowercase sftp|git values.
+            $this->validateConnectionMode(strtolower((string) ($environment['developmentMode'] ?? '')));
         }
+    }
+
+    /**
+     * Returns the ID of the prepared environment (dev, test, live or a multidev name).
+     *
+     * @return string
+     */
+    private function getEnvironmentId(): string
+    {
+        return (string) ($this->environment['id'] ?? '');
     }
 
     /**
@@ -349,7 +387,7 @@ abstract class SSHBaseCommand extends TerminusCommand implements SiteAwareInterf
      */
     private function getOutputCallback()
     {
-        return function ($type, $buffer) use ($output, $stderr) {
+        return function ($type, $buffer) {
             if (Process::ERR === $type) {
                 fwrite(STDERR, $buffer);
             } else {
@@ -432,7 +470,7 @@ abstract class SSHBaseCommand extends TerminusCommand implements SiteAwareInterf
      */
     private function getConnectionString()
     {
-        $ssh = $this->environment->sshConnectionInfo();
+        $ssh = SshConnectionInfo::build($this->getConfig(), $this->siteId, $this->getEnvironmentId());
         // Do not pass -v to ssh in verbose mode: it prints the full, unredacted remote command.
         $command = $this->getConfig()->get('ssh_command');
         return vsprintf(
