@@ -3,25 +3,23 @@
 namespace Pantheon\Terminus\Commands\Env;
 
 use Pantheon\Terminus\Commands\TerminusCommand;
-use Pantheon\Terminus\Commands\WorkflowProcessingTrait;
-use Pantheon\Terminus\Site\SiteAwareInterface;
-use Pantheon\Terminus\Site\SiteAwareTrait;
+use Pantheon\Terminus\PublicApi\Client;
+use Pantheon\Terminus\PublicApi\PublicApiAwareInterface;
 
 /**
  * Class WipeCommand.
  *
- * Testing class for Pantheon\Terminus\Commands\Env\WipeCommand
+ * Uses the Public API v1: POST /sites/{siteId}/environments/{env}/wipe.
+ *
  * @package Pantheon\Terminus\Commands\Env
  */
-class WipeCommand extends TerminusCommand implements SiteAwareInterface
+class WipeCommand extends TerminusCommand implements PublicApiAwareInterface
 {
-    use SiteAwareTrait;
-    use WorkflowProcessingTrait;
+    use PublicApiEnvTrait;
 
     /**
      * Deletes all files and database content in the environment.
      *
-     * @authorize
      * @interact
      *
      * @command env:wipe
@@ -34,25 +32,26 @@ class WipeCommand extends TerminusCommand implements SiteAwareInterface
      */
     public function wipe($site_env)
     {
-        $this->requireSiteIsNotFrozen($site_env);
-        $site = $this->getSiteById($site_env);
-        $env = $this->getEnv($site_env);
+        [$siteEnv] = $this->resolveUnfrozenSiteEnv($site_env);
 
         if (
             !$this->confirm(
                 'Are you sure you want to wipe {env} on {site}?',
-                ['site' => $site->getName(), 'env' => $env->getName()]
+                ['site' => $siteEnv->siteName, 'env' => $siteEnv->envName]
             )
         ) {
             return;
         }
 
-        $workflow = $env->wipe();
+        // v1 starts a `wipe_environment` workflow; the platform runs the 4.x `wipe` type as an alias of it.
+        $payload = $this->publicApi->post(
+            Client::path('/sites/%s/environments/%s/wipe', $siteEnv->siteId, $siteEnv->envName),
+            ['siteId' => $siteEnv->siteId, 'environment' => $siteEnv->envName]
+        );
         $this->log()->notice(
             'Wiping the "{env}" environment of "{site}"',
-            ['site' => $site->getName(), 'env' => $env->getName()]
+            ['site' => $siteEnv->siteName, 'env' => $siteEnv->envName]
         );
-        $this->processWorkflow($workflow);
-        $this->log()->notice($workflow->getMessage());
+        $this->logWorkflowMessage($this->waitForPublicApiWorkflow($siteEnv->siteId, $payload));
     }
 }

@@ -4,17 +4,23 @@ namespace Pantheon\Terminus\Commands\Env;
 
 use Pantheon\Terminus\Commands\TerminusCommand;
 use Pantheon\Terminus\Helpers\LocalMachineHelper;
-use Pantheon\Terminus\Site\SiteAwareInterface;
-use Pantheon\Terminus\Site\SiteAwareTrait;
+use Pantheon\Terminus\PublicApi\PublicApiAwareInterface;
 
-class ViewCommand extends TerminusCommand implements SiteAwareInterface
+/**
+ * Class ViewCommand.
+ *
+ * Uses the Public API v1: the site from GET /sites/{siteId} and the environment's DNS zone and lock
+ * credentials from GET /sites/{siteId}/environments.
+ *
+ * @package Pantheon\Terminus\Commands\Env
+ */
+class ViewCommand extends TerminusCommand implements PublicApiAwareInterface
 {
-    use SiteAwareTrait;
+    use PublicApiEnvTrait;
 
     /**
      * Displays the URL for the environment or opens the environment in a browser.
      *
-     * @authorize
      * @interact
      *
      * @command env:view
@@ -31,16 +37,14 @@ class ViewCommand extends TerminusCommand implements SiteAwareInterface
      */
     public function view($site_env, $options = ['print' => false,])
     {
-        $this->requireSiteIsNotFrozen($site_env);
-        $env = $this->getEnv($site_env);
+        [$siteEnv] = $this->resolveUnfrozenSiteEnv($site_env);
+        $environment = $siteEnv->environment;
 
-        $domain = $env->domain();
+        $domain = self::environmentDomain($siteEnv->siteName, $environment);
         $protocol = 'https';
 
-        if ($lock = $env->get('lock')) {
-            if ($lock->locked) {
-                $domain = $lock->username . ":" . $lock->password . '@' . $domain;
-            }
+        if (!empty($environment['isLocked'])) {
+            $domain = ($environment['username'] ?? '') . ':' . ($environment['password'] ?? '') . '@' . $domain;
         }
         $url = "$protocol://$domain/";
 
