@@ -15,6 +15,7 @@ use Pantheon\Terminus\DataStore\DataStoreAwareInterface;
 use Pantheon\Terminus\DataStore\DataStoreAwareTrait;
 use Pantheon\Terminus\DataStore\FileStore;
 use Pantheon\Terminus\Helpers\LocalMachineHelper;
+use Pantheon\Terminus\Helpers\RemovedCommands;
 use Pantheon\Terminus\Helpers\Traits\CommandExecutorTrait;
 use Pantheon\Terminus\Helpers\Utility\TraceId;
 use Pantheon\Terminus\Helpers\Utility\Timing;
@@ -181,6 +182,7 @@ EOD;
             $application->add($selfUpdateCommand);
         }
 
+        RemovedCommands::register($application);
         $this->setApplication($application);
         $this->runner = new RoboRunner();
         $this->runner->setContainer($container);

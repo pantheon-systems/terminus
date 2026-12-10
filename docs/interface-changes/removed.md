@@ -5,6 +5,7 @@
 - **Change:** These commands are removed: `local:clone`, `local:commitAndPush`, `local:dockerize`, `local:getLiveDB`, `local:getLiveFiles`, `aliases`, `art`, `art:list`.
 - **Kind:** removed
 - **Status:** landed in this PR
+- **Behavior:** running a removed command prints `The "<name>" command was removed in Terminus 5. See <link to this page> for what to use instead.` and exits 1. The commands don't appear in `terminus list`. The names live in one list, `RemovedCommands::NAMES` (`src/Helpers/RemovedCommands.php`).
 - **Ticket:** DEVX-8058
 - **Upgrade:**
   - `local:clone`: run `git clone "$(terminus connection:info <site>.dev --field=git_url)"`.
