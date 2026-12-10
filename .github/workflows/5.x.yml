@@ -126,6 +126,33 @@ jobs:
           path: terminus.phar
           if-no-files-found: error
 
+  # The Phar build above runs lint, unit tests and PHPStan on the oldest supported PHP (8.2) only. This job repeats
+  # unit tests and PHPStan on the newer supported versions. It's cheap (no shared test site), so unlike the functional
+  # matrix it covers every supported version above the minimum, to catch new-PHP deprecations and breakage early.
+  unit_newer_php:
+    needs: [ gate ]
+    if: ${{ github.event_name != 'pull_request' || needs.gate.outputs.functional == 'true' }}
+    runs-on: ubuntu-latest
+    name: Unit tests & PHPStan - PHP ${{ matrix.php-versions }}
+    strategy:
+      fail-fast: false
+      matrix:
+        php-versions: [ '8.5', '8.6' ]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
+      - name: Setup PHP
+        uses: shivammathur/setup-php@f5a207e3fa7ed0e8762c537092784175d225c284 # main (post-2.40.0); uses Homebrew API when core tap is missing
+        with:
+          php-version: ${{ matrix.php-versions }}
+          extensions: mbstring, zip
+          coverage: none
+          ini-values: error_reporting=E_ALL
+      - name: Composer Install
+        run: composer install --no-interaction --prefer-dist
+      - name: Unit Tests & PHPStan
+        run: composer test:unit
+
   functional:
     runs-on: ${{ matrix.operating-system }}
     name: Functional testing matrix - PHP ${{ matrix.php-versions }} on ${{ matrix.operating-system }}
@@ -144,7 +171,7 @@ jobs:
       fail-fast: false
       matrix:
         operating-system: [ 'macos-latest' ]
-        php-versions: [ '8.2', '8.5' ]
+        php-versions: [ '8.2', '8.6' ]
     env:
       TERMINUS_TOKEN: ${{ secrets.TERMINUS_TOKEN }}
       TERMINUS_SITE: ${{ vars.TERMINUS_SITE }}
@@ -320,9 +347,9 @@ jobs:
 
   alert_slack:
     name: Alert Slack
-    needs: [ gate, checkout_build, functional ]
+    needs: [ gate, checkout_build, unit_newer_php, functional ]
     # Post-merge (push to 5.x) and nightly failures only; PR authors already see their own results.
-    if: ${{ always() && needs.gate.outputs.alert == 'true' && (needs.checkout_build.result == 'failure' || needs.functional.result == 'failure') }}
+    if: ${{ always() && needs.gate.outputs.alert == 'true' && (needs.checkout_build.result == 'failure' || needs.unit_newer_php.result == 'failure' || needs.functional.result == 'failure') }}
     runs-on: ubuntu-latest
     permissions: {}
     env:
