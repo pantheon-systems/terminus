@@ -13,6 +13,7 @@ class SSHBaseCommandTest extends TestCase
         $command = new DrushCommand();
         $command->setLogger(new NullLogger());
         $reflection = new \ReflectionMethod($command, $method);
+        $reflection->setAccessible(true);
         return $reflection->invokeArgs($command, $args);
     }
 

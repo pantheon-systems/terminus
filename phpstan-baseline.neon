@@ -31,12 +31,6 @@ parameters:
 			path: src/Commands/Auth/WhoamiCommand.php
 
 		-
-			message: '#^Function cd not found\.$#'
-			identifier: function.notFound
-			count: 1
-			path: src/Commands/Local/DockerizeCommand.php
-
-		-
 			message: '#^Call to an undefined method Pantheon\\Terminus\\Commands\\Org\\People\\AddCommand\:\:getSiteById\(\)\.$#'
 			identifier: method.notFound
 			count: 1

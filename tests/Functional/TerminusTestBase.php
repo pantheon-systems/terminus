@@ -482,19 +482,6 @@ abstract class TerminusTestBase extends TestCase
     }
 
     /**
-     * Returns the absolute path to the local test site directory.
-     *
-     * @return string
-     */
-    protected function getLocalTestSiteDir(): string
-    {
-        return implode(
-            DIRECTORY_SEPARATOR,
-            [$_SERVER['HOME'], 'pantheon-local-copies', self::getSiteName()]
-        );
-    }
-
-    /**
      * Generates and uploads a test file to the site.
      *
      * @param string $siteEnv

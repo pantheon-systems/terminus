@@ -3,7 +3,6 @@
   "check-requirements": false,
   "exclude-composer-files": false,
   "directories": [
-    "assets",
     "bin",
     "config",
     "src",
