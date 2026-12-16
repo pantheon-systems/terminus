@@ -2,24 +2,25 @@
 
 namespace Pantheon\Terminus\Commands\Redis;
 
+use Pantheon\Terminus\Commands\SiteAddonTrait;
 use Pantheon\Terminus\Commands\TerminusCommand;
-use Pantheon\Terminus\Commands\WorkflowProcessingTrait;
-use Pantheon\Terminus\Site\SiteAwareInterface;
-use Pantheon\Terminus\Site\SiteAwareTrait;
+use Pantheon\Terminus\PublicApi\PublicApiAwareInterface;
+use Pantheon\Terminus\PublicApi\SiteEnvResolver;
 
 /**
- * Class EnableCommand
+ * Class EnableCommand.
+ *
+ * Uses the Public API v1: PUT /sites/{siteId}/addons/CACHESERVER?enable=true.
+ *
  * @package Pantheon\Terminus\Commands\Redis
  */
-class EnableCommand extends TerminusCommand implements SiteAwareInterface
+class EnableCommand extends TerminusCommand implements PublicApiAwareInterface
 {
-    use SiteAwareTrait;
-    use WorkflowProcessingTrait;
+    use SiteAddonTrait;
 
     /**
      * Enables Redis add-on for a site.
      *
-     * @authorize
      * @interact
      *
      * @command redis:enable
@@ -27,12 +28,12 @@ class EnableCommand extends TerminusCommand implements SiteAwareInterface
      * @param string $site_id Site name
      *
      * @usage <site> Enables Redis add-on for <site>.
+     *
+     * @throws \Pantheon\Terminus\Exceptions\TerminusException
      */
     public function enable($site_id)
     {
-        $site = $this->getSiteById($site_id);
-        $workflow = $site->getRedis()->enable();
-        $this->processWorkflow($workflow);
-        $this->log()->notice($workflow->getMessage());
+        $siteId = (new SiteEnvResolver($this->publicApi))->resolveSiteId($site_id);
+        $this->setSiteAddon($siteId, 'CACHESERVER', true);
     }
 }
