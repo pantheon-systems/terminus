@@ -43,3 +43,11 @@
 - **Kind:** behavior
 - **Status:** landed in #2731
 - **Ticket:** none
+
+## Workflow failure messages (ported commands)
+
+- **Change:** When a workflow started by a command on Public API v1 fails, the error reads `<description> failed (result: <result>, workflow <id>): <reasons>` instead of only the workflow's failure reason. Applies to `lock:*`, `redis:*`, `solr:*` and `search:*`, and to each command as it is ported.
+- **Kind:** behavior
+- **Status:** landed in #2949 (`lock:*`) and #2966 (`redis:*`, `solr:*`, `search:*`)
+- **Ticket:** DEVX-8311
+- **Upgrade:** Scripts that match on the old failure text should match on the reason at the end of the message instead.
