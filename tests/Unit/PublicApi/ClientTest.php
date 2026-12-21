@@ -215,6 +215,26 @@ class ClientTest extends TestCase
         $this->assertCount(2, $h->history);
     }
 
+    /**
+     * @dataProvider writeMethods
+     */
+    public function testWriteIsNotRetriedOn5xx(string $method): void
+    {
+        $h = new ClientTestHelper([new Response(502)]);
+        try {
+            $h->client->request($method, '/sites/s/addons/CACHESERVER');
+            $this->fail('Expected PublicApiException');
+        } catch (PublicApiException $e) {
+            $this->assertSame(502, $e->getStatusCode());
+        }
+        $this->assertCount(1, $h->history);
+    }
+
+    public function writeMethods(): array
+    {
+        return [['PUT'], ['DELETE']];
+    }
+
     public function testDebugLogRedactsAuthorizationAndSecrets(): void
     {
         $logger = new class extends AbstractLogger {
