@@ -56,6 +56,6 @@
 
 - **Change:** When a command on Public API v1 changes something (enable, disable, lock, unlock) and the API answers with a 500, 502, 503 or 504, Terminus reports the error instead of retrying. 4.x retried, which could start the same workflow twice. Reads, rate limits (429) and connection failures are still retried.
 - **Kind:** behavior
-- **Status:** landed in #2949 (POST) and #NNNN (PUT, DELETE)
+- **Status:** landed in #2949 (POST) and #2978 (PUT, DELETE)
 - **Ticket:** DEVX-8311
 - **Upgrade:** If a command fails with a 5xx, check the site's workflows (`workflow:list`) before running it again.
