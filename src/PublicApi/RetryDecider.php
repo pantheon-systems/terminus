@@ -12,8 +12,9 @@ use Psr\Log\LoggerInterface;
  * Retry rules for Public API requests, used with GuzzleHttp\Middleware::retry().
  *
  * - 429 and connection failures are retried for every method.
- * - 500/502/503/504 are retried only for idempotent methods (GET, HEAD, OPTIONS, PUT, DELETE).
- *   A POST that hit a 5xx may still have started a workflow, and retrying it could start a second one.
+ * - 500/502/503/504 are retried only for read methods (GET, HEAD, OPTIONS).
+ *   A write (POST, PUT, DELETE) that hit a 5xx may still have started a workflow, and retrying it
+ *   could start a second one.
  *   (Request retries every method; this is a deliberate difference.)
  * - Anything else (including 401 and 409) is returned as-is and Client turns it into an exception.
  *
@@ -21,7 +22,7 @@ use Psr\Log\LoggerInterface;
  */
 class RetryDecider
 {
-    private const IDEMPOTENT_METHODS = ['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'];
+    private const READ_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 
     private int $maxRetries;
 
@@ -87,6 +88,6 @@ class RetryDecider
             return true;
         }
         return RetryPolicy::isRetryableStatusCode($status)
-            && in_array(strtoupper($request->getMethod()), self::IDEMPOTENT_METHODS, true);
+            && in_array(strtoupper($request->getMethod()), self::READ_METHODS, true);
     }
 }

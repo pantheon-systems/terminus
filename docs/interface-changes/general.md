@@ -51,3 +51,11 @@
 - **Status:** landed in #2949 (`lock:*`) and #2966 (`redis:*`, `solr:*`, `search:*`)
 - **Ticket:** DEVX-8311
 - **Upgrade:** Scripts that match on the old failure text should match on the reason at the end of the message instead.
+
+## No automatic retry of writes after a server error (ported commands)
+
+- **Change:** When a command on Public API v1 changes something (enable, disable, lock, unlock) and the API answers with a 500, 502, 503 or 504, Terminus reports the error instead of retrying. 4.x retried, which could start the same workflow twice. Reads, rate limits (429) and connection failures are still retried.
+- **Kind:** behavior
+- **Status:** landed in #2949 (POST) and #2978 (PUT, DELETE)
+- **Ticket:** DEVX-8311
+- **Upgrade:** If a command fails with a 5xx, check the site's workflows (`workflow:list`) before running it again.
