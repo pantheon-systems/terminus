@@ -3,6 +3,7 @@
 namespace Pantheon\Terminus\Commands\Local;
 
 use Pantheon\Terminus\Commands\TerminusCommand;
+use Pantheon\Terminus\Commands\ValidatesKeepForTrait;
 use Pantheon\Terminus\Commands\WorkflowProcessingTrait;
 use Pantheon\Terminus\Exceptions\TerminusProcessException;
 use Pantheon\Terminus\Friends\LocalCopiesTrait;
@@ -24,6 +25,7 @@ class GetLiveFilesCommand extends TerminusCommand implements
 {
     use SiteAwareTrait;
     use CommandExecutorTrait;
+    use ValidatesKeepForTrait;
     use WorkflowProcessingTrait;
     use RequestAwareTrait;
     use LocalCopiesTrait;
@@ -39,15 +41,18 @@ class GetLiveFilesCommand extends TerminusCommand implements
      *
      * @param string|Site $site
      * @option bool $overwrite Overwrite existing file
+     * @option integer $keep-for Retention period, in days, to retain the backup. It defaults to 30 days and can be at most 180 days.
      *
      * @usage <site> Create new backup of your live site and download to $HOME/pantheon-local-copies/files
      * @usage <site> --overwrite Same + overwrite existing file
+     * @usage <site> --keep-for=<days> Same + retain the backup for <days> days
      *
      * @throws \Pantheon\Terminus\Exceptions\TerminusException
      * @throws \GuzzleHttp\Exception\GuzzleException
      */
-    public function downloadLiveFilesBackup($site, $options = ['overwrite' => false])
+    public function downloadLiveFilesBackup($site, $options = ['overwrite' => false, 'keep-for' => null])
     {
+        $keepFor = $this->validateKeepFor($options['keep-for'] ?? null);
         if (!$site instanceof Site) {
             $site = $this->getSiteById($site);
         }
@@ -62,7 +67,7 @@ class GetLiveFilesCommand extends TerminusCommand implements
             ['site' => $liveEnv->getName()]
         );
         $this->logger->notice('Depending on how large your "files" directory is, this could take a while.');
-        $backupWorkflow = $backups->create(['element' => 'files']);
+        $backupWorkflow = $backups->create(['element' => 'files', 'keep-for' => $keepFor]);
         $this->processWorkflow($backupWorkflow);
         if (!$backupWorkflow->isSuccessful()) {
             throw new TerminusProcessException('Backup workflow failed.');

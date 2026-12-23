@@ -3,6 +3,7 @@
 namespace Pantheon\Terminus\Commands\Local;
 
 use Pantheon\Terminus\Commands\TerminusCommand;
+use Pantheon\Terminus\Commands\ValidatesKeepForTrait;
 use Pantheon\Terminus\Commands\WorkflowProcessingTrait;
 use Pantheon\Terminus\Exceptions\TerminusProcessException;
 use Pantheon\Terminus\Friends\LocalCopiesTrait;
@@ -22,6 +23,7 @@ class GetLiveDBCommand extends TerminusCommand implements
     RequestAwareInterface
 {
     use SiteAwareTrait;
+    use ValidatesKeepForTrait;
     use WorkflowProcessingTrait;
     use RequestAwareTrait;
     use LocalCopiesTrait;
@@ -37,15 +39,18 @@ class GetLiveDBCommand extends TerminusCommand implements
      *
      * @param string|Site $site Site
      * @option bool $overwrite Overwrite existing file
+     * @option integer $keep-for Retention period, in days, to retain the backup. It defaults to 30 days and can be at most 180 days.
      *
      * @usage <site> Create new backup of your live site and download to $HOME/pantheon-local-copies/db
      * @usage <site> --overwrite Same + overwrite existing file
+     * @usage <site> --keep-for=<days> Same + retain the backup for <days> days
      *
      * @throws \Pantheon\Terminus\Exceptions\TerminusException
      * @throws \GuzzleHttp\Exception\GuzzleException
      */
-    public function downloadLiveDbBackup($site, $options = ['overwrite' => false])
+    public function downloadLiveDbBackup($site, $options = ['overwrite' => false, 'keep-for' => null])
     {
+        $keepFor = $this->validateKeepFor($options['keep-for'] ?? null);
         if (!$site instanceof Site) {
             $site = $this->getSiteById($site);
         }
@@ -60,7 +65,7 @@ class GetLiveDBCommand extends TerminusCommand implements
             '===> Creating database backup for {site}',
             ['site' => $liveEnv->getName()]
         );
-        $backupWorkflow = $backups->create(['element' => 'database']);
+        $backupWorkflow = $backups->create(['element' => 'database', 'keep-for' => $keepFor]);
         $this->processWorkflow($backupWorkflow);
         if (!$backupWorkflow->isSuccessful()) {
             throw new TerminusProcessException('Backup workflow failed.');
