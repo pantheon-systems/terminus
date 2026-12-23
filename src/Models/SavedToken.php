@@ -71,7 +71,11 @@ class SavedToken extends TerminusModel implements
                 ['reason' => $response->getStatusCodeReason()]
             );
         }
-        $this->session()->setData((array)$response['data']);
+        $data = (array)$response['data'];
+        if (!empty($email = $this->get('email'))) {
+            $data['token_email'] = $email;
+        }
+        $this->session()->setData($data);
         return $this->session->getUser();
     }
 
