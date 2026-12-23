@@ -2,7 +2,7 @@
 
 namespace Pantheon\Terminus\Commands\NodeLogs;
 
-use Pantheon\Terminus\Commands\Import\SiteCommand;
+use Pantheon\Terminus\Commands\TerminusCommand;
 use Pantheon\Terminus\Request\RequestAwareInterface;
 use Pantheon\Terminus\Request\RequestAwareTrait;
 use Pantheon\Terminus\Site\SiteAwareInterface;
@@ -11,7 +11,7 @@ use Pantheon\Terminus\Site\SiteAwareTrait;
 /**
  * Base command for Node.js logs functionality.
  */
-class NodeLogsBaseCommand extends SiteCommand implements SiteAwareInterface, RequestAwareInterface
+class NodeLogsBaseCommand extends TerminusCommand implements SiteAwareInterface, RequestAwareInterface
 {
     use SiteAwareTrait;
     use RequestAwareTrait;

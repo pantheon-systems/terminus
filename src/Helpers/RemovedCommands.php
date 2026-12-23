@@ -33,6 +33,8 @@ class RemovedCommands
         'https:remove',
         'https:disable',
         'https:rm',
+        'import:site',
+        'site:import',
     ];
 
     /**

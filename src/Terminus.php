@@ -423,7 +423,6 @@ EOD;
             'Pantheon\\Terminus\\Commands\\Import\\CompleteCommand',
             'Pantheon\\Terminus\\Commands\\Import\\DatabaseCommand',
             'Pantheon\\Terminus\\Commands\\Import\\FilesCommand',
-            'Pantheon\\Terminus\\Commands\\Import\\SiteCommand',
             'Pantheon\\Terminus\\Commands\\Lock\\DisableCommand',
             'Pantheon\\Terminus\\Commands\\Lock\\EnableCommand',
             'Pantheon\\Terminus\\Commands\\Lock\\InfoCommand',
