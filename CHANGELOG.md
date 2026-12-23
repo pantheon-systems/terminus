@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file. This projec
 ### Removed
 
 - **Breaking:** Removed the unsupported `local:clone`, `local:commitAndPush`, `local:dockerize`, `local:getLiveDB`, `local:getLiveFiles`, `aliases` (and its `drush:aliases` alias), `art` and `art:list` commands (DEVX-8058)
-- **Breaking:** Removed the `import:site` (`site:import`) command. It imported archives exported with the legacy Drush 8 archive-dump command (DEVX-8028)
+- **Breaking:** Removed the `import:site` (`site:import`) command. It imported archives exported with the legacy Drush 8 archive-dump command (#2983)
 
 ## 4.3.5 - 2026-11-09
 

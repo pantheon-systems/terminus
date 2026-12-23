@@ -20,7 +20,7 @@
 
 - **Change:** This command is removed, along with its alias `site:import`. `import:database`, `import:files` and `import:complete` are unchanged.
 - **Kind:** removed
-- **Status:** planned
+- **Status:** landed in #2983
 - **Behavior:** running a removed command prints `The "<name>" command was removed in Terminus 5. See <link to this page> for what to use instead.` and exits 1. The commands don't appear in `terminus list`. The names live in one list, `RemovedCommands::NAMES` (`src/Helpers/RemovedCommands.php`).
 - **Ticket:** DEVX-8028
 - **Upgrade:**
