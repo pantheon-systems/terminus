@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file. This projec
 
 ### Deprecated
 
-- `https:set` and `https:remove` (and their aliases `https:add`, `https:enable`, `https:disable` and `https:rm`) are deprecated and will be removed in Terminus 5. Pantheon provisions HTTPS certificates automatically and the API rejects custom certificate uploads (DEVX-8026)
+- `https:set` and `https:remove` (and their aliases `https:add`, `https:enable`, `https:disable` and `https:rm`) are deprecated and will be removed in Terminus 5. Pantheon provisions HTTPS certificates automatically and the API rejects custom certificate uploads (#2980)
 
 ### Fixed
 
