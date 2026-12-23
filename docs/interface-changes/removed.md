@@ -20,7 +20,7 @@
 
 - **Change:** These commands are removed, along with their aliases: `https:set` (`https:add`, `https:enable`) and `https:remove` (`https:disable`, `https:rm`). `https:info` is unchanged.
 - **Kind:** removed
-- **Status:** landed in this PR
+- **Status:** landed in #2981
 - **Behavior:** running a removed command prints `The "<name>" command was removed in Terminus 5. See <link to this page> for what to use instead.` and exits 1. The commands don't appear in `terminus list`. The names live in one list, `RemovedCommands::NAMES` (`src/Helpers/RemovedCommands.php`).
 - **Ticket:** DEVX-8026
 - **Upgrade:**
