@@ -28,12 +28,23 @@ class LoginCommand extends TerminusCommand
      * @usage --machine-token=<machine_token> Logs in a user granted the machine token <machine_token>.
      * @usage Logs in a user with a previously saved machine token.
      * @usage --email=<email> Logs in a user with a previously saved machine token belonging to <email>.
+     * @usage With TERMINUS_TOKEN set and no options, logs in with that token without saving it.
      *
      * @throws \Pantheon\Terminus\Exceptions\TerminusException
      */
     public function logIn(array $options = ['machine-token' => null, 'email' => null,]): void
     {
         $tokens = $this->session()->getTokens();
+
+        if (
+            !isset($options['machine-token'])
+            && !isset($options['email'])
+            && $this->session()->getEnvironmentToken() !== null
+        ) {
+            $this->session()->getAuthToken()->logIn();
+            $this->log()->notice('Logged in via the TERMINUS_TOKEN environment variable.');
+            return;
+        }
 
         if (isset($options['machine-token'])) {
             try {

@@ -45,6 +45,11 @@ TERMINUS_LOCAL_COPIES:          '[[ TERMINUS_USER_HOME ]]/pantheon-local-copies'
 TERMINUS_PHAR_FILE:             '[[ TERMINUS_USER_HOME ]]/terminus'
 TERMINUS_EXECUTABLE:            '[[ TERMINUS_USER_HOME ]]/bin/terminus'
 
+# Credentials
+# Where saved tokens and the session are kept: 'auto' (the OS secret store, e.g. the macOS Keychain, falling back
+# to 0600 files in the cache directory), 'file' (files only) or 'keychain' (the macOS Keychain only).
+TERMINUS_CREDENTIAL_STORE: 'auto'
+
 # Helpers
 TERMINUS_USER: null
 TERMINUS_SITE: null

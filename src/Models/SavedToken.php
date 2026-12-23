@@ -72,11 +72,21 @@ class SavedToken extends TerminusModel implements
             );
         }
         $data = (array)$response['data'];
+        // Lets Session tell which token this session came from (see Session::isActive()).
+        $data['token_hash'] = self::hashToken((string)$this->get('token'));
         if (!empty($email = $this->get('email'))) {
             $data['token_email'] = $email;
         }
         $this->session()->setData($data);
         return $this->session->getUser();
+    }
+
+    /**
+     * A one-way fingerprint of a token, stored with the session instead of the token itself.
+     */
+    public static function hashToken(string $token): string
+    {
+        return hash('sha256', $token);
     }
 
     /**

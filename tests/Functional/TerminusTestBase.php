@@ -33,6 +33,7 @@ abstract class TerminusTestBase extends TestCase
                 'TERMINUS_PORT',
                 'TERMINUS_VERIFY_HOST_CERT',
                 'TERMINUS_CACHE_DIR',
+                'TERMINUS_CREDENTIAL_STORE',
                 'PANTHEON_CERT'
             ] as $envVar
         ) {

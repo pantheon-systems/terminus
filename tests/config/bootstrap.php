@@ -40,6 +40,11 @@ if (!getenv('TERMINUS_CACHE_DIR')) {
     putenv(sprintf('TERMINUS_CACHE_DIR=%s/.terminus/testcache', getenv('HOME')));
 }
 $cache_dir = getenv('TERMINUS_CACHE_DIR');
+// Keep test credentials in the test cache directory, never in the developer's OS secret store (macOS Keychain),
+// where they would replace the developer's own login.
+if (!getenv('TERMINUS_CREDENTIAL_STORE')) {
+    putenv('TERMINUS_CREDENTIAL_STORE=file');
+}
 if (!is_dir($cache_dir)) {
     mkdir(
         $cache_dir,

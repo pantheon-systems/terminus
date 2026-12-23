@@ -118,3 +118,27 @@ chmod +x terminus
 ./terminus self:update
 sudo ln -s ~/terminus/terminus /usr/local/bin/terminus
 ```
+
+## Credentials
+
+`terminus auth:login` saves your token and the session it gets from Pantheon. Where they're kept depends on `TERMINUS_CREDENTIAL_STORE`:
+
+| Value | Where credentials are kept |
+|---|---|
+| `auto` (default) | The macOS Keychain, as generic passwords under the service `pantheon-terminus`. If the Keychain can't be used (it's locked, you're on SSH, or `security` fails), Terminus warns and uses 0600 files in `~/.terminus/cache` for that command. On other operating systems: 0600 files. |
+| `file` | 0600 files only: tokens in `~/.terminus/cache/tokens/<email>`, the session in `~/.terminus/cache/session`. Terminus never touches the Keychain. |
+| `keychain` | The macOS Keychain only. If it can't be used, the command fails instead of writing files. |
+
+You can save tokens for several accounts and switch between them with `terminus auth:login --email=<email>`.
+
+### CI and other headless use
+
+Set `TERMINUS_TOKEN` to your token. Terminus uses it instead of any saved token and never saves it, so no `auth:login` is needed:
+
+```bash
+export TERMINUS_TOKEN="<your token>"
+export TERMINUS_CREDENTIAL_STORE=file  # optional: skip the Keychain on macOS runners
+terminus site:list
+```
+
+The session Terminus gets from that token is still cached, in the Keychain or in a 0600 file. If `TERMINUS_TOKEN` changes, Terminus notices and gets a new session.

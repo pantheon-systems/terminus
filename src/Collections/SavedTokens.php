@@ -49,14 +49,7 @@ class SavedTokens extends TerminusCollection implements ConfigAwareInterface, Da
      */
     public function create($token_string, ?callable $confirm_overwrite = null)
     {
-        $token_nickname = "token-" . \uniqid();
-        $this->getContainer()->add($token_nickname, SavedToken::class)
-            ->addArguments([
-                (object)['token' => $token_string],
-                ['collection' => $this]
-            ]);
-        $token =  $this->getContainer()->get($token_nickname);
-        $token->setDataStore($this->getDataStore());
+        $token = $this->createTransient($token_string);
         $user = $token->logIn();
         $user->fetch();
         $user_email = $user->get('email');
@@ -76,6 +69,22 @@ class SavedTokens extends TerminusCollection implements ConfigAwareInterface, Da
         $token->saveToDir();
         $token->session()->setTokenEmail($user_email);
         $this->models[$token->id] = $token;
+    }
+
+    /**
+     * Builds a token that is used for this run only and never saved (TERMINUS_TOKEN).
+     */
+    public function createTransient(string $token_string): SavedToken
+    {
+        $token_nickname = "token-" . \uniqid();
+        $this->getContainer()->add($token_nickname, SavedToken::class)
+            ->addArguments([
+                (object)['token' => $token_string],
+                ['collection' => $this]
+            ]);
+        $token = $this->getContainer()->get($token_nickname);
+        $token->setDataStore($this->getDataStore());
+        return $token;
     }
 
     /**
