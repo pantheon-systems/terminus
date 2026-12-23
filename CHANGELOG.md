@@ -3,6 +3,10 @@ All notable changes to this project will be documented in this file. This projec
 
 ## 4.3.6-dev
 
+### Deprecated
+
+- `https:set` and `https:remove` (and their aliases `https:add`, `https:enable`, `https:disable` and `https:rm`) are deprecated and will be removed in Terminus 5. Pantheon provisions HTTPS certificates automatically and the API rejects custom certificate uploads (#2980)
+
 ### Fixed
 
 - Uninstalling a plugin that was installed from a local path now removes its path repository from terminus-dependencies, so the plugin can be reinstalled by name (#2963)

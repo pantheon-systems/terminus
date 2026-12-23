@@ -36,10 +36,21 @@ class SetCommand extends TerminusCommand implements SiteAwareInterface
      * @usage <site>.<env> <cert_file> <key_file> Enables HTTPS for <site>'s <env> environment using the SSL certificate at <cert_file> and private key at <key_file>.
      * @usage <site>.<env> <cert> <key> --intermediate-certificate=<int_cert_file> Enables HTTPS for <site>'s <env> environment using the SSL certificate at <cert_file>, private key at <key_file> and intermediate certificate(s) at <int_cert_file>.
      *
+     * @deprecated Pantheon provisions HTTPS certificates automatically and no longer accepts custom certificates, so
+     *   the API rejects this request. This command will be removed in Terminus 5.
+     *
      * @throws \Pantheon\Terminus\Exceptions\TerminusException
      */
     public function set($site_env, $certificate, $private_key, $options = ['intermediate-certificate' => null,])
     {
+        $this->log()->warning(
+            'The "https:set" command is deprecated. ' .
+            'Pantheon provisions HTTPS certificates automatically and no longer accepts custom certificates, ' .
+            'so this request is rejected by the API. ' .
+            'See https://pantheon.io/docs/https. ' .
+            'This command will be removed in Terminus 5.'
+        );
+
         $key = [
             'cert' => file_exists($certificate) ? trim(file_get_contents($certificate) ?: '') : $certificate,
             'key' => file_exists($private_key) ? trim(file_get_contents($private_key) ?: '') : $private_key,
