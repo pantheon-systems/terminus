@@ -29,10 +29,20 @@ class RemoveCommand extends TerminusCommand implements SiteAwareInterface
      * @param string $site_env Site & environment in the format `site-name.env`
      * @usage <site>.<env> Disables HTTPS and removes the SSL certificate from <site>'s <env> environment.
      *
+     * @deprecated This only applies to legacy environments that still have a custom HTTPS certificate installed.
+     *   This command will be removed in Terminus 5.
+     *
      * @throws \Pantheon\Terminus\Exceptions\TerminusException
      */
     public function remove($site_env)
     {
+        $this->log()->warning(
+            'The "https:remove" command is deprecated. ' .
+            'It only applies to legacy environments with a custom HTTPS certificate installed. ' .
+            'See https://pantheon.io/docs/https. ' .
+            'This command will be removed in Terminus 5.'
+        );
+
         // Launch a workflow to remove the cert, bindings will be converged as part of this
         $workflow = $this->getEnv($site_env)->disableHttpsCertificate();
 
