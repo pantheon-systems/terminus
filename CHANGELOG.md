@@ -3,6 +3,10 @@ All notable changes to this project will be documented in this file. This projec
 
 ## 4.3.6-dev
 
+### Deprecated
+
+- `import:site` (and its alias `site:import`) is deprecated and will be removed in Terminus 5. It only imports archives exported with the legacy Drush 8 archive-dump command (DEVX-8028)
+
 ### Fixed
 
 - Uninstalling a plugin that was installed from a local path now removes its path repository from terminus-dependencies, so the plugin can be reinstalled by name (#2963)

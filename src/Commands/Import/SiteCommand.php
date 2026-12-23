@@ -33,10 +33,19 @@ class SiteCommand extends TerminusCommand implements SiteAwareInterface
      *                    If you need to import a site in Drupal >=9 consider conversion:import-site command from https://github.com/pantheon-systems/terminus-conversion-tools-plugin
      * @usage <site_name> <url> Imports the site archive at <url> to <site_name>.
      *
+     * @deprecated This only imports archives exported with the legacy Drush 8 archive-dump command.
+     *   This command will be removed in Terminus 5.
+     *
      * @throws \Pantheon\Terminus\Exceptions\TerminusException
      */
     public function import($site_name, $url)
     {
+        $this->log()->warning(
+            'The "import:site" command (alias "site:import") is deprecated. ' .
+            'It only imports archives exported with the legacy Drush 8 archive-dump command. ' .
+            'This command will be removed in Terminus 5.'
+        );
+
         $site = $this->getSiteById($site_name);
         $env = $site->getEnvironments()->get('dev');
 
