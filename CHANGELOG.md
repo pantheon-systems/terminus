@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file. This projec
 
 ### Deprecated
 
-- `import:site` (and its alias `site:import`) is deprecated and will be removed in Terminus 5. It only imports archives exported with the legacy Drush 8 archive-dump command (DEVX-8028)
+- `import:site` (and its alias `site:import`) is deprecated and will be removed in Terminus 5. It only imports archives exported with the legacy Drush 8 archive-dump command (#2982)
 
 ### Fixed
 
