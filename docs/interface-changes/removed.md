@@ -15,3 +15,14 @@
   - `local:dockerize`: no Terminus replacement; use a local development tool such as Lando or DDEV.
   - `aliases`: define Drush 9+ site aliases (`*.site.yml`) yourself, per Pantheon's Drush aliases guide. To run Drush remotely, use `terminus remote:drush <site>.<env> -- <command>`.
   - `art`, `art:list`: no replacement.
+
+## `https:set`, `https:remove` (and aliases)
+
+- **Change:** These commands are removed, along with their aliases: `https:set` (`https:add`, `https:enable`) and `https:remove` (`https:disable`, `https:rm`). `https:info` is unchanged.
+- **Kind:** removed
+- **Status:** landed in #2981
+- **Behavior:** running a removed command prints `The "<name>" command was removed in Terminus 5. See <link to this page> for what to use instead.` and exits 1. The commands don't appear in `terminus list`. The names live in one list, `RemovedCommands::NAMES` (`src/Helpers/RemovedCommands.php`).
+- **Ticket:** DEVX-8026
+- **Upgrade:**
+  - `https:set`: no replacement. Pantheon provisions HTTPS certificates automatically, and the API has rejected custom certificate uploads (`add-ssl-cert` returns 403). In 4.x the command printed "SSL certificate updated" and then waited indefinitely for a workflow that was never created.
+  - `https:remove`: no replacement. It only applied to legacy environments with a custom certificate installed. Use `https:info` to see an environment's HTTPS status.
