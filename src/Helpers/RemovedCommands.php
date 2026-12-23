@@ -27,6 +27,12 @@ class RemovedCommands
         'aliases',
         'art',
         'art:list',
+        'https:set',
+        'https:add',
+        'https:enable',
+        'https:remove',
+        'https:disable',
+        'https:rm',
         'import:site',
         'site:import',
     ];
