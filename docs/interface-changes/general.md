@@ -64,7 +64,7 @@
 
 - **Change:** On macOS, `auth:login` saves the token and the session in the macOS Keychain (service `pantheon-terminus`) instead of plaintext files in `~/.terminus/cache`. If the Keychain can't be used, Terminus warns and falls back to 0600 files for that command; a login or logout made then is copied to the Keychain the next time it works. Other operating systems keep using 0600 files (Linux Secret Service is DEVX-8318). Several accounts can still be saved and selected with `auth:login --email`.
 - **Kind:** auth
-- **Status:** landed in #TBD
+- **Status:** landed in #2984
 - **Ticket:** DEVX-8131
 - **Upgrade:** Nothing to do. To keep using files only, set `TERMINUS_CREDENTIAL_STORE=file`.
 
@@ -72,14 +72,14 @@
 
 - **Change:** New setting that chooses where credentials are kept: `auto` (default; the OS secret store with a file fallback), `file` (0600 files only) or `keychain` (the macOS Keychain only; the command fails if it can't be used).
 - **Kind:** added
-- **Status:** landed in #TBD
+- **Status:** landed in #2984
 - **Ticket:** DEVX-8131
 
 ## `TERMINUS_TOKEN` environment variable
 
 - **Change:** When `TERMINUS_TOKEN` is set, Terminus uses it instead of any saved token and never saves it. Commands log in with it automatically, and `auth:login` with no options uses it. A session cached from a different token is not reused.
 - **Kind:** added
-- **Status:** landed in #TBD
+- **Status:** landed in #2984
 - **Ticket:** DEVX-8131
 - **Upgrade:** In CI, set `TERMINUS_TOKEN` instead of running `auth:login --machine-token=...`.
 
@@ -87,7 +87,7 @@
 
 - **Change:** Terminus 5 doesn't move tokens saved by 4.x into the Keychain. With the default `auto` setting it still reads token files left in `~/.terminus/cache/tokens`, and logging in again saves the account to the Keychain and deletes its file there, so 4.x no longer has that account's token.
 - **Kind:** auth
-- **Status:** landed in #TBD
+- **Status:** landed in #2984
 - **Ticket:** DEVX-8131
 - **Upgrade:** Log in again with a personal access token: `terminus auth:login --machine-token=<PAT>`.
 
@@ -95,6 +95,6 @@
 
 - **Change:** On macOS the session and saved tokens are no longer in `~/.terminus/cache/session` and `~/.terminus/cache/tokens/`. A plugin that read those files directly finds nothing.
 - **Kind:** plugin
-- **Status:** landed in #TBD
+- **Status:** landed in #2984
 - **Ticket:** DEVX-8131
 - **Upgrade:** Plugin authors: use the session service (`$this->session()`) instead of reading the files.
