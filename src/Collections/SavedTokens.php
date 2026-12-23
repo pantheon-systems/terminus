@@ -74,6 +74,7 @@ class SavedTokens extends TerminusCollection implements ConfigAwareInterface, Da
         $token->id = $user_email;
         $token->set('email', $user_email);
         $token->saveToDir();
+        $token->session()->setTokenEmail($user_email);
         $this->models[$token->id] = $token;
     }
 

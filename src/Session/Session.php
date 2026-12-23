@@ -139,6 +139,16 @@ class Session implements
     }
 
     /**
+     * Records which saved token's account this session belongs to, so getAuthToken() can pick it.
+     */
+    public function setTokenEmail(string $email): void
+    {
+        $data = (array) $this->data;
+        $data['token_email'] = $email;
+        $this->setData($data);
+    }
+
+    /**
      * Selects the SavedToken to (re-)authenticate with: a single saved token, or
      * the token matching the configured 'user' email.
      *
@@ -153,6 +163,10 @@ class Session implements
         }
         if (!empty($email = $this->getConfig()->get('user'))) {
             return $tokens_obj->get($email);
+        }
+        $email = $this->get('token_email');
+        if (is_string($email) && isset($tokens[$email])) {
+            return $tokens[$email];
         }
         throw new TerminusException(
             'You are not logged in. Run `auth:login` to authenticate or `help auth:login` for more info.'
