@@ -420,8 +420,6 @@ EOD;
             'Pantheon\\Terminus\\Commands\\Vcs\\GithubHost\\AddCommand',
             'Pantheon\\Terminus\\Commands\\Github\\GithubVcsCommand',
             'Pantheon\\Terminus\\Commands\\HTTPS\\InfoCommand',
-            'Pantheon\\Terminus\\Commands\\HTTPS\\RemoveCommand',
-            'Pantheon\\Terminus\\Commands\\HTTPS\\SetCommand',
             'Pantheon\\Terminus\\Commands\\Import\\CompleteCommand',
             'Pantheon\\Terminus\\Commands\\Import\\DatabaseCommand',
             'Pantheon\\Terminus\\Commands\\Import\\FilesCommand',
