@@ -5,6 +5,9 @@ namespace Pantheon\Terminus\Commands\Remote;
 /**
  * Class DrushCommand
  * A command to proxy Drush commands on an environment using SSH
+ *
+ * Uses the Public API v1 for the site and environment lookups (see SSHBaseCommand).
+ *
  * @package Pantheon\Terminus\Commands\Remote
  */
 class DrushCommand extends SSHBaseCommand
@@ -16,8 +19,6 @@ class DrushCommand extends SSHBaseCommand
 
     /**
      * Runs a Drush command remotely on a site environment.
-     *
-     * @authorize
      *
      * @command remote:drush
      * @aliases drush

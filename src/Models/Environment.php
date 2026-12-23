@@ -14,6 +14,7 @@ use Pantheon\Terminus\Exceptions\TerminusException;
 use Pantheon\Terminus\Friends\SiteInterface;
 use Pantheon\Terminus\Friends\SiteTrait;
 use Pantheon\Terminus\Helpers\LocalMachineHelper;
+use Pantheon\Terminus\Helpers\Utility\SshConnectionInfo;
 
 /**
  * Class Environment
@@ -1025,32 +1026,7 @@ class Environment extends TerminusModel implements
      */
     public function sshConnectionInfo()
     {
-        $site = $this->getSite();
-        if (!empty($ssh_host = $this->getConfig()->get('ssh_host'))) {
-            $username = "appserver.{$this->id}.{$site->id}";
-            $domain = $ssh_host;
-        } elseif (
-            strpos(
-                $this->getConfig()->get('host') ?? '',
-                'onebox'
-            ) !== false
-        ) {
-            $username = "appserver.{$this->id}.{$site->id}";
-            $domain = $this->getConfig()->get('host');
-        } else {
-            $username = "{$this->id}.{$site->id}";
-            $domain = "appserver.{$this->id}.{$site->id}.drush.in";
-        }
-        $port = '2222';
-        $url = "sftp://$username@$domain:$port";
-        $command = "sftp -o Port=$port $username@$domain";
-        return [
-            'username' => $username,
-            'host' => $domain,
-            'port' => $port,
-            'url' => $url,
-            'command' => $command,
-        ];
+        return SshConnectionInfo::build($this->getConfig(), (string) $this->getSite()->id, (string) $this->id);
     }
 
     /**
