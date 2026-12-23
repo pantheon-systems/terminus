@@ -2,7 +2,7 @@
 
 namespace Pantheon\Terminus\Commands\Node;
 
-use Pantheon\Terminus\Commands\Import\SiteCommand;
+use Pantheon\Terminus\Commands\TerminusCommand;
 use Pantheon\Terminus\Commands\StructuredListTrait;
 use Pantheon\Terminus\Request\RequestAwareInterface;
 use Pantheon\Terminus\Request\RequestAwareTrait;
@@ -13,7 +13,7 @@ use Pantheon\Terminus\Build\BuildAwareTrait;
 /**
  * List builds and their deployment status for a site environment.
  */
-class BuildsListCommand extends SiteCommand implements SiteAwareInterface, RequestAwareInterface
+class BuildsListCommand extends TerminusCommand implements SiteAwareInterface, RequestAwareInterface
 {
     use BuildAwareTrait;
     use SiteAwareTrait;

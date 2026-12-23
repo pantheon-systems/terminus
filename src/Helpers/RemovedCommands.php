@@ -27,6 +27,8 @@ class RemovedCommands
         'aliases',
         'art',
         'art:list',
+        'import:site',
+        'site:import',
     ];
 
     /**
