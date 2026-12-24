@@ -11,6 +11,7 @@ use League\Container\ContainerAwareTrait;
 use Pantheon\Terminus\Collections\SavedTokens;
 use Pantheon\Terminus\Collections\Sites;
 use Pantheon\Terminus\Config\ConfigAwareTrait;
+use Pantheon\Terminus\Credentials\CredentialStoreFactory;
 use Pantheon\Terminus\DataStore\DataStoreAwareInterface;
 use Pantheon\Terminus\DataStore\DataStoreAwareTrait;
 use Pantheon\Terminus\DataStore\FileStore;
@@ -230,11 +231,12 @@ EOD;
         $container->inflector(RequestAwareInterface::class)
             ->invokeMethod('setRequest', ['request']);
 
+        // Credentials (session and saved tokens): the OS secret store when available, else 0600 files.
+        // See CredentialStoreFactory for the TERMINUS_CREDENTIAL_STORE modes.
+        $credential_stores = CredentialStoreFactory::create($this->getConfig(), $container->get('logger'));
+
         // Session
-        $session_store = new FileStore(
-            $this->getConfig()->get('cache_dir')
-        );
-        $session = new Session($session_store);
+        $session = new Session($credential_stores->sessionStore());
         $container->addShared('session', $session);
         $container->inflector(SessionAwareInterface::class)
             ->invokeMethod('setSession', ['session']);
@@ -253,7 +255,7 @@ EOD;
             ->invokeMethod('setPublicApiClient', ['publicApiClient']);
 
         // Saved tokens
-        $token_store = new FileStore($this->getConfig()->get('tokens_dir'));
+        $token_store = $credential_stores->tokenStore();
         $container->inflector(SavedTokens::class)
             ->invokeMethod('setDataStore', [$token_store]);
 

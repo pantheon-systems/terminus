@@ -34,9 +34,17 @@ class Session implements
     public $tokens;
 
     /**
-     * @var object
+     * Session data, loaded from the data store on first use so commands that never need credentials never read
+     * the (possibly OS secret) store.
+     *
+     * @var object|null
      */
     protected $data;
+
+    /**
+     * The token from TERMINUS_TOKEN, built on first use.
+     */
+    private ?SavedToken $environmentToken = null;
 
     /**
      * Instantiates object, sets session data, instantiates a SavedTokens
@@ -56,7 +64,18 @@ class Session implements
     public function setDataStore(DataStoreInterface $data_store)
     {
         $this->data_store = $data_store;
-        $this->data = (object)$data_store->get('session');
+        $this->data = null;
+    }
+
+    /**
+     * @return object The session data, loaded on first use.
+     */
+    private function data(): object
+    {
+        if ($this->data === null) {
+            $this->data = (object)$this->getDataStore()->get('session');
+        }
+        return $this->data;
     }
 
     /**
@@ -104,8 +123,9 @@ class Session implements
      */
     public function get($key)
     {
-        if (isset($this->data->{$key})) {
-            return $this->data->{$key};
+        $data = $this->data();
+        if (isset($data->{$key})) {
+            return $data->{$key};
         }
         return null;
     }
@@ -118,13 +138,22 @@ class Session implements
      */
     public function isActive()
     {
+        $data = $this->data();
+        if (!isset($data->session)) {
+            return false;
+        }
+        $environmentToken = $this->getEnvironmentToken();
+        if ($environmentToken !== null) {
+            // A session made from another token (another account, or a rotated TERMINUS_TOKEN) is not this one's.
+            if (($data->token_hash ?? null) !== SavedToken::hashToken($environmentToken)) {
+                return false;
+            }
+        } elseif (isset($data->token_hash) && empty($data->token_email)) {
+            // Made from a TERMINUS_TOKEN that is no longer set: that token was never saved, so neither is its login.
+            return false;
+        }
         // Consider a session expired if it is already about to expire (less than 1 minute).
-        return (
-            isset($this->data->session)
-            && ($this->data->expires_at >= (time() + 60) || (bool)$this->config->get(
-                'test_mode'
-            ))
-        );
+        return ($data->expires_at >= (time() + 60) || (bool)$this->config->get('test_mode'));
     }
 
     /**
@@ -143,20 +172,38 @@ class Session implements
      */
     public function setTokenEmail(string $email): void
     {
-        $data = (array) $this->data;
+        $data = (array) $this->data();
         $data['token_email'] = $email;
         $this->setData($data);
     }
 
     /**
-     * Selects the SavedToken to (re-)authenticate with: a single saved token, or
-     * the token matching the configured 'user' email.
+     * Returns the token set with TERMINUS_TOKEN (config key 'token'), or null if none is set.
+     */
+    public function getEnvironmentToken(): ?string
+    {
+        $token = $this->getConfig()->get('token');
+        if (!is_string($token) || trim($token) === '') {
+            return null;
+        }
+        return trim($token);
+    }
+
+    /**
+     * Selects the SavedToken to (re-)authenticate with: the TERMINUS_TOKEN token if set (never saved), else a
+     * single saved token, or the token matching the configured 'user' email.
      *
      * @return SavedToken
      * @throws TerminusException If there is no unambiguous token to use.
      */
     public function getAuthToken(): SavedToken
     {
+        if (($environmentToken = $this->getEnvironmentToken()) !== null) {
+            if ($this->environmentToken === null || $this->environmentToken->get('token') !== $environmentToken) {
+                $this->environmentToken = $this->getTokens()->createTransient($environmentToken);
+            }
+            return $this->environmentToken;
+        }
         $tokens_obj = $this->getTokens();
         if (count($tokens = $tokens_obj->all()) == 1) {
             return array_shift($tokens);

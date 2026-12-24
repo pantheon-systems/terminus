@@ -56,6 +56,8 @@ class SavedTokenTest extends TestCase
         $session->expects($this->once())->method('setData')->with([
             'session' => 'new-session-token',
             'user_id' => 'user-123',
+            // A fingerprint of the token, never the token itself.
+            'token_hash' => hash('sha256', 'fake-machine-token'),
         ]);
         $user = $this->createMock(User::class);
         $session->method('getUser')->willReturn($user);

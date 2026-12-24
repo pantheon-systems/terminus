@@ -17,12 +17,14 @@ class FileStore extends \DirectoryIterator implements DataStoreInterface
      * Creates FileStore instance.
      *
      * Creates directory if it doesn't exist before invoking DirectoryIterator constructor.
+     *
+     * @param int $directoryMode Mode for the directory if it has to be created (credential stores pass 0700).
      */
-    public function __construct(string $directory)
+    public function __construct(string $directory, int $directoryMode = 0755)
     {
         $this->fileStoreDirectory = $directory;
         if (!is_dir($directory)) {
-            mkdir($directory, 0755, true);
+            mkdir($directory, $directoryMode, true);
         }
         parent::__construct($directory);
     }
@@ -142,7 +144,8 @@ class FileStore extends \DirectoryIterator implements DataStoreInterface
      */
     public function remove($key)
     {
-        $path = $this->fileStorePath() . "/" . $key;
+        // Same file name as set(), get() and has() use.
+        $path = $this->fileStorePath() . DIRECTORY_SEPARATOR . $this->cleanKey($key);
         if (file_exists($path)) {
             unlink($path);
         }

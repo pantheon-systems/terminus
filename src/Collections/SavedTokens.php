@@ -3,6 +3,7 @@
 namespace Pantheon\Terminus\Collections;
 
 use Pantheon\Terminus\Config\ConfigAwareTrait;
+use Pantheon\Terminus\Credentials\ClearableStoreInterface;
 use Pantheon\Terminus\DataStore\DataStoreAwareInterface;
 use Pantheon\Terminus\DataStore\DataStoreAwareTrait;
 use Pantheon\Terminus\Exceptions\TerminusException;
@@ -49,14 +50,7 @@ class SavedTokens extends TerminusCollection implements ConfigAwareInterface, Da
      */
     public function create($token_string, ?callable $confirm_overwrite = null)
     {
-        $token_nickname = "token-" . \uniqid();
-        $this->getContainer()->add($token_nickname, SavedToken::class)
-            ->addArguments([
-                (object)['token' => $token_string],
-                ['collection' => $this]
-            ]);
-        $token =  $this->getContainer()->get($token_nickname);
-        $token->setDataStore($this->getDataStore());
+        $token = $this->createTransient($token_string);
         $user = $token->logIn();
         $user->fetch();
         $user_email = $user->get('email');
@@ -79,12 +73,33 @@ class SavedTokens extends TerminusCollection implements ConfigAwareInterface, Da
     }
 
     /**
+     * Builds a token that is used for this run only and never saved (TERMINUS_TOKEN).
+     */
+    public function createTransient(string $token_string): SavedToken
+    {
+        $token_nickname = "token-" . \uniqid();
+        $this->getContainer()->add($token_nickname, SavedToken::class)
+            ->addArguments([
+                (object)['token' => $token_string],
+                ['collection' => $this]
+            ]);
+        $token = $this->getContainer()->get($token_nickname);
+        $token->setDataStore($this->getDataStore());
+        return $token;
+    }
+
+    /**
      * Delete all of the saved tokens.
      */
     public function deleteAll()
     {
         foreach ($this->all() as $token) {
             $token->delete();
+        }
+        // Also drop tokens that couldn't be listed (e.g. in a locked Keychain), so none survives a logout.
+        $store = $this->getDataStore();
+        if ($store instanceof ClearableStoreInterface) {
+            $store->removeAll();
         }
     }
 

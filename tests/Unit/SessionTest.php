@@ -129,4 +129,116 @@ class SessionTest extends TestCase
         $this->assertSame('me@example.com', $session->get('token_email'));
         $this->assertSame('u1', $session->get('user_id'));
     }
+
+    public function testSessionDataIsReadOnFirstUseNotOnConstruction()
+    {
+        $dataStore = $this->createMock(DataStoreInterface::class);
+        $dataStore->expects($this->once())->method('get')->with('session')->willReturn(['user_id' => 'u1']);
+
+        $session = new Session($dataStore);
+        $this->assertSame('u1', $session->get('user_id'));
+        $this->assertSame('u1', $session->get('user_id'));
+    }
+
+    public function testEnvironmentTokenWinsOverSavedTokensAndIsNotSaved()
+    {
+        $envToken = $this->createMock(SavedToken::class);
+        $envToken->method('get')->with('token')->willReturn('env-pat');
+        $tokens = $this->createMock(SavedTokens::class);
+        $tokens->method('all')->willReturn(['saved@example.com' => $this->createMock(SavedToken::class)]);
+        $tokens->expects($this->once())->method('createTransient')->with('env-pat')->willReturn($envToken);
+        $tokens->expects($this->never())->method('create');
+
+        $session = $this->createSession($tokens, ['token' => " env-pat\n", 'user' => 'saved@example.com']);
+
+        $this->assertSame('env-pat', $session->getEnvironmentToken());
+        $this->assertSame($envToken, $session->getAuthToken());
+        // Built once per run.
+        $this->assertSame($envToken, $session->getAuthToken());
+    }
+
+    public function testBlankEnvironmentTokenIsIgnored()
+    {
+        $token = $this->createMock(SavedToken::class);
+        $tokens = $this->createMock(SavedTokens::class);
+        $tokens->method('all')->willReturn(['someone@example.com' => $token]);
+        $tokens->expects($this->never())->method('createTransient');
+
+        $session = $this->createSession($tokens, ['token' => '  ']);
+
+        $this->assertNull($session->getEnvironmentToken());
+        $this->assertSame($token, $session->getAuthToken());
+    }
+
+    public function testSessionFromTheEnvironmentTokenIsActive()
+    {
+        $session = $this->createSession(
+            $this->createMock(SavedTokens::class),
+            ['token' => 'env-pat'],
+            ['session' => 's1', 'expires_at' => time() + 3600, 'token_hash' => SavedToken::hashToken('env-pat')]
+        );
+
+        $this->assertTrue($session->isActive());
+    }
+
+    public function testSessionFromAnotherTokenIsNotActiveWhenAnEnvironmentTokenIsSet()
+    {
+        $session = $this->createSession(
+            $this->createMock(SavedTokens::class),
+            ['token' => 'env-pat'],
+            ['session' => 's1', 'expires_at' => time() + 3600, 'token_hash' => SavedToken::hashToken('other-pat')]
+        );
+
+        $this->assertFalse($session->isActive());
+    }
+
+    public function testSessionWithoutATokenHashIsNotActiveWhenAnEnvironmentTokenIsSet()
+    {
+        $session = $this->createSession(
+            $this->createMock(SavedTokens::class),
+            ['token' => 'env-pat'],
+            ['session' => 's1', 'expires_at' => time() + 3600]
+        );
+
+        $this->assertFalse($session->isActive());
+    }
+
+    public function testASavedAccountsSessionIsActiveWithoutAnEnvironmentToken()
+    {
+        $session = $this->createSession(
+            $this->createMock(SavedTokens::class),
+            [],
+            [
+                'session' => 's1',
+                'expires_at' => time() + 3600,
+                'token_hash' => SavedToken::hashToken('saved-pat'),
+                'token_email' => 'me@example.com',
+            ]
+        );
+
+        $this->assertTrue($session->isActive());
+    }
+
+    public function testASessionFromAnEnvironmentTokenEndsWhenTheVariableIsUnset()
+    {
+        // Logged in with TERMINUS_TOKEN (never saved, so no token_email), then the variable was unset.
+        $session = $this->createSession(
+            $this->createMock(SavedTokens::class),
+            [],
+            ['session' => 's1', 'expires_at' => time() + 3600, 'token_hash' => SavedToken::hashToken('env-pat')]
+        );
+
+        $this->assertFalse($session->isActive());
+    }
+
+    public function testASessionSavedBeforeTokenHashesExistedIsStillActive()
+    {
+        $session = $this->createSession(
+            $this->createMock(SavedTokens::class),
+            [],
+            ['session' => 's1', 'expires_at' => time() + 3600]
+        );
+
+        $this->assertTrue($session->isActive());
+    }
 }
