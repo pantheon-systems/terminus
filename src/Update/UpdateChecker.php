@@ -11,7 +11,7 @@ use Pantheon\Terminus\DataStore\DataStoreInterface;
 use Pantheon\Terminus\Exceptions\TerminusNotFoundException;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
-use Robo\Contract\ConfigAwareInterface;
+use Pantheon\Terminus\Config\ConfigAwareInterface;
 
 /**
  * Class UpdateChecker

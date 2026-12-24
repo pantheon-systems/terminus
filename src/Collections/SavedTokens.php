@@ -8,7 +8,7 @@ use Pantheon\Terminus\DataStore\DataStoreAwareTrait;
 use Pantheon\Terminus\Exceptions\TerminusException;
 use Pantheon\Terminus\Models\SavedToken;
 use Pantheon\Terminus\Models\TerminusModel;
-use Robo\Contract\ConfigAwareInterface;
+use Pantheon\Terminus\Config\ConfigAwareInterface;
 
 /**
  * Class SavedTokens

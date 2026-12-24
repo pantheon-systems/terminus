@@ -5,12 +5,22 @@ declare(strict_types=1);
 namespace Pantheon\Terminus;
 
 use Composer\Autoload\ClassLoader;
+use Consolidation\AnnotatedCommand\AnnotatedCommandFactory;
+use Consolidation\AnnotatedCommand\CommandProcessor;
+use Consolidation\AnnotatedCommand\Hooks\HookManager;
+use Consolidation\AnnotatedCommand\Options\AlterOptionsCommandEvent;
+use Consolidation\AnnotatedCommand\Options\PrepareTerminalWidthOption;
+use Consolidation\AnnotatedCommand\Output\OutputAwareInterface;
+use Consolidation\Config\Inject\ConfigForCommand;
+use Consolidation\OutputFormatters\FormatterManager;
 use League\Container\Container;
 use League\Container\ContainerAwareInterface;
 use League\Container\ContainerAwareTrait;
 use Pantheon\Terminus\Collections\SavedTokens;
 use Pantheon\Terminus\Collections\Sites;
+use Pantheon\Terminus\Config\ConfigAwareInterface;
 use Pantheon\Terminus\Config\ConfigAwareTrait;
+use Pantheon\Terminus\Config\TerminusConfig;
 use Pantheon\Terminus\DataStore\DataStoreAwareInterface;
 use Pantheon\Terminus\DataStore\DataStoreAwareTrait;
 use Pantheon\Terminus\DataStore\FileStore;
@@ -19,6 +29,9 @@ use Pantheon\Terminus\Helpers\RemovedCommands;
 use Pantheon\Terminus\Helpers\Traits\CommandExecutorTrait;
 use Pantheon\Terminus\Helpers\Utility\TraceId;
 use Pantheon\Terminus\Helpers\Utility\Timing;
+use Pantheon\Terminus\IO\IOAwareInterface;
+use Pantheon\Terminus\IO\IOAwareTrait;
+use Pantheon\Terminus\Log\TerminusLogger;
 use Pantheon\Terminus\Plugins\PluginDiscovery;
 use Pantheon\Terminus\Plugins\PluginInfo;
 use Pantheon\Terminus\ProgressBars\ProcessProgressBar;
@@ -32,13 +45,9 @@ use Pantheon\Terminus\Session\SessionAwareInterface;
 use Pantheon\Terminus\Site\SiteAwareInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
-use Robo\Common\IO;
-use Robo\Config\Config;
-use Robo\Contract\ConfigAwareInterface;
-use Robo\Contract\IOAwareInterface;
-use Robo\Robo;
-use Robo\Runner as RoboRunner;
 use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputAwareInterface;
 use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -71,13 +80,9 @@ class Terminus implements
     use ContainerAwareTrait;
     use LoggerAwareTrait;
     use CommandExecutorTrait;
-    use IO;
+    use IOAwareTrait;
     use DataStoreAwareTrait;
 
-    /**
-     * @var \Robo\Runner
-     */
-    private $runner;
     /**
      * @var string[]
      */
@@ -98,11 +103,11 @@ class Terminus implements
     /**
      * Object constructor
      *
-     * @param \Robo\Config\Config $config
+     * @param \Pantheon\Terminus\Config\TerminusConfig $config
      * @param \Symfony\Component\Console\Input\InputInterface $input
      * @param \Symfony\Component\Console\Output\OutputInterface $output
      */
-    public function __construct(Config $config, InputInterface $input, OutputInterface $output)
+    public function __construct(TerminusConfig $config, InputInterface $input, OutputInterface $output)
     {
         self::$instance = $this;
         $this->setConfig($config);
@@ -123,38 +128,16 @@ EOD;
             );
             $application->getDefinition()->setOptions($options);
         }
-        $application->getDefinition()
-            ->addOption(
-                new InputOption(
-                    '--define',
-                    '-D',
-                    InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY,
-                    'Define a configuration item value.',
-                    []
-                )
-            );
+        $application->setAutoExit(false);
 
         $container = new Container();
-        Robo::configureContainer(
-            $container,
-            $application,
-            $config,
-            $input,
-            $output
-        );
+        $this->configureBaseContainer($container, $application, $config, $input, $output);
         $this->setContainer($container);
         $this->addDefaultArgumentsAndOptions($application);
         $this->configureContainer();
-        Robo::finalizeContainer($this->getContainer());
+        $application->setDispatcher($container->get('eventDispatcher'));
 
-        // Configure the logger to use timestamps
-        $logger = $container->get('logger');
-        if ($logger instanceof \Consolidation\Log\Logger) {
-            $timestampedStyler = new \Pantheon\Terminus\Log\TimestampedLogOutputStyler();
-            $logger->setLogOutputStyler($timestampedStyler);
-        }
-
-        $this->setLogger($logger);
+        $this->setLogger($container->get('logger'));
         $this->addBuiltInCommandsAndHooks();
         $this->addPluginsCommandsAndHooks();
 
@@ -171,7 +154,7 @@ EOD;
 
         $container->get('eventDispatcher')->addSubscriber($container->get('Pantheon\Terminus\Hooks\CommandTracker'));
 
-        // We can't use Robo\Application addSelfUpdateCommand because if plugin manager is running it won't be a phar from there.
+        // Skip the phar-running check: when the plugin manager is running, Terminus is not run from a phar.
         if (!empty(\Phar::running())) {
             $selfUpdateCommand = new SelfUpdateCommand(
                 $application->getName(),
@@ -184,8 +167,6 @@ EOD;
 
         RemovedCommands::register($application);
         $this->setApplication($application);
-        $this->runner = new RoboRunner();
-        $this->runner->setContainer($container);
 
         date_default_timezone_set($config->get('time_zone'));
         setlocale(LC_MONETARY, $config->get('monetary_locale'));
@@ -209,6 +190,72 @@ EOD;
                 'Enable verbose cURL debug output for troubleshooting TLS and connection issues'
             )
         );
+    }
+
+    /**
+     * Registers the console and command services every command depends on:
+     * the application, config, input/output, logger, and the annotated-command
+     * pipeline that turns command classes into commands and runs their hooks.
+     */
+    private function configureBaseContainer(
+        Container $container,
+        Application $application,
+        TerminusConfig $config,
+        InputInterface $input,
+        OutputInterface $output
+    ): void {
+        // Self-reference, so the ContainerAwareInterface inflector can inject it.
+        $container->add('container', $container);
+
+        $container->addShared('application', $application);
+        $container->addShared('config', $config);
+        $container->addShared('input', $input);
+        $container->addShared('output', $output);
+        $container->addShared('logger', TerminusLogger::class)
+            ->addArgument('output');
+
+        $container->addShared('alterOptionsCommandEvent', AlterOptionsCommandEvent::class)
+            ->addArgument('application');
+        $container->addShared('injectConfigEventListener', ConfigForCommand::class)
+            ->addArgument('config')
+            ->addMethodCall('setApplication', ['application']);
+        $container->addShared('hookManager', HookManager::class)
+            ->addMethodCall('addCommandEvent', ['alterOptionsCommandEvent'])
+            ->addMethodCall('addCommandEvent', ['injectConfigEventListener']);
+        $container->addShared('eventDispatcher', EventDispatcher::class)
+            ->addMethodCall('addSubscriber', ['hookManager']);
+        $container->addShared('formatterManager', FormatterManager::class)
+            ->addMethodCall('addDefaultFormatters', [])
+            ->addMethodCall('addDefaultSimplifiers', []);
+        $container->addShared('prepareTerminalWidthOption', PrepareTerminalWidthOption::class)
+            ->addMethodCall('setApplication', ['application']);
+        $container->addShared('commandProcessor', CommandProcessor::class)
+            ->addArgument('hookManager')
+            ->addMethodCall('setFormatterManager', ['formatterManager'])
+            ->addMethodCall('addPrepareFormatter', ['prepareTerminalWidthOption'])
+            ->addMethodCall(
+                'setDisplayErrorFunction',
+                [
+                    function ($output, $message) use ($container) {
+                        $container->get('logger')->error($message);
+                    },
+                ]
+            );
+        $container->addShared('commandFactory', AnnotatedCommandFactory::class)
+            ->addMethodCall('setCommandProcessor', ['commandProcessor'])
+            // Public methods from IOAwareTrait that must never become commands.
+            ->addMethodCall('addIgnoredCommandsRegexp', ['/^currentState$|^restoreState$/']);
+
+        $container->inflector(ConfigAwareInterface::class)
+            ->invokeMethod('setConfig', ['config']);
+        $container->inflector(LoggerAwareInterface::class)
+            ->invokeMethod('setLogger', ['logger']);
+        $container->inflector(ContainerAwareInterface::class)
+            ->invokeMethod('setContainer', ['container']);
+        $container->inflector(InputAwareInterface::class)
+            ->invokeMethod('setInput', ['input']);
+        $container->inflector(OutputAwareInterface::class)
+            ->invokeMethod('setOutput', ['output']);
     }
 
     /**
@@ -587,11 +634,42 @@ EOD;
         if (!empty($cassette = $config->get('vcr_cassette')) && !empty($mode = $config->get('vcr_mode'))) {
             $this->startVCR(array_merge(compact('cassette'), compact('mode')));
         }
-        $status_code = $this->runner->run($input, $output, $this->getApplication(), $this->commands);
+        $application = $this->getApplication();
+        foreach ($this->commands as $commandClass) {
+            $this->registerCommandClass($application, $commandClass);
+        }
+        $status_code = $application->run($input, $output);
         if (!empty($cassette) && !empty($mode)) {
             $this->stopVCR();
         }
         return $status_code;
+    }
+
+    /**
+     * Builds a command or hook class through the container, so the inflectors
+     * inject its dependencies, and adds its commands to the application.
+     * Classes that are missing or abstract are skipped.
+     */
+    private function registerCommandClass(Application $application, string $commandClass): void
+    {
+        if (!class_exists($commandClass) || (new \ReflectionClass($commandClass))->isAbstract()) {
+            return;
+        }
+
+        $container = $this->getContainer();
+        $serviceId = "{$commandClass}Commands";
+        $container->addShared($serviceId, $commandClass);
+        $instance = $container->get($serviceId);
+
+        if ($instance instanceof Command) {
+            $application->add($instance);
+            return;
+        }
+
+        $commandFactory = $container->get('commandFactory');
+        foreach ($commandFactory->createCommandsFromClass($instance) as $command) {
+            $application->add($command);
+        }
     }
 
     /**
