@@ -1,7 +1,12 @@
 # Change Log
 All notable changes to this project will be documented in this file. This project adheres to [Semantic Versioning](http://semver.org)
 
-## 4.3.6-dev
+## 5.0.0-dev
+
+### Changed
+
+- **Breaking for plugins:** The version is now `5.0.0-dev`, reported by `--version`, `self:info` and the User-Agent sent to Pantheon APIs. A plugin whose `compatible-version` allows only Terminus 4 (e.g. `^4`) is skipped at startup with a warning and hidden from `self:plugin:search` (`self:plugin:install` still installs it); one that also allows Terminus 3 (e.g. `^3 || ^4`) still loads through `plugins_fallback_compatibility` (3.6.1). See the interface change log (DEVX-8134)
+- Command usage tracking now reports to the Public API (`POST /v1/terminus/track`) instead of pantheonapi's `/api/track`, which is being shut down. The tracking request never retries and times out after 2 seconds without a response (DEVX-8134)
 
 ### Removed
 
