@@ -30,6 +30,14 @@
 - **Ticket:** DEVX-6509
 - **Upgrade:** Plugin authors: add matching types to overridden methods. Which Terminus classes are supported extension points is still to be decided (see the plugin upgrade guide, DEVX-8135).
 
+## Version 5.0.0: plugin compatibility
+
+- **Change:** Terminus reports its version as 5.x (`5.0.0-dev` until release) in `--version`, `self:info` and the User-Agent. A plugin's `extra.terminus.compatible-version` must now allow 5.x: a plugin that allows only 4.x (e.g. `^4`) is skipped at startup with "Could not load plugin ... because it is not compatible with this version of Terminus", and `self:plugin:search` no longer lists it. `self:plugin:install` still installs it. A constraint that also allows 3.x (e.g. `^3 || ^4`) still loads, through the `plugins_fallback_compatibility` setting (3.6.1).
+- **Kind:** plugin
+- **Status:** landed in #2985
+- **Ticket:** DEVX-8134
+- **Upgrade:** Plugin authors: add `^5` to `compatible-version` once the plugin works with Terminus 5 (see "Typed method signatures" above).
+
 ## `--curl-debug` global option
 
 - **Change:** New global option that prints verbose HTTP request and response details.
