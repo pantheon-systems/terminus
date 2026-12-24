@@ -64,7 +64,7 @@
 
 - **Change:** Terminus no longer depends on `consolidation/robo`. Robo classes (`Robo\Tasks`, `Robo\LoadAllTasks`, `Robo\Common\IO`, `Robo\Contract\*`, `Robo\Config\Config`, `Robo\Result` and so on) are no longer available to plugins, and command classes no longer get a Robo task builder. Terminus has its own replacements: `Pantheon\Terminus\Config\ConfigAwareInterface`, `Pantheon\Terminus\IO\IOAwareInterface` and `Pantheon\Terminus\IO\IOAwareTrait`. `TerminusConfig` now extends `Consolidation\Config\Util\ConfigOverlay` instead of `Robo\Config\Config`.
 - **Kind:** plugin
-- **Status:** planned
+- **Status:** landed in #2986
 - **Ticket:** DEVX-8196
 - **Upgrade:** Plugin authors: switch to the Terminus interfaces and traits above. Plugins that use Robo tasks (Terminus Build Tools) need to require `consolidation/robo` themselves and set up their own task builder, or replace the tasks with plain PHP.
 
@@ -72,6 +72,6 @@
 
 - **Change:** The `-D`/`--define` option, which overrode a configuration value for one run, is gone. Passing it fails with "The "-D" option does not exist." `self:config:dump` no longer lists an `options` row.
 - **Kind:** option
-- **Status:** planned
+- **Status:** landed in #2986
 - **Ticket:** DEVX-8196
 - **Upgrade:** Set a top-level key with its `TERMINUS_*` environment variable instead, for example `TERMINUS_CACHE_DIR=/tmp/x terminus ...`. Nested keys, such as command option defaults under `command.*`, can't be set from the environment; put them in `~/.terminus/config.yml`.
