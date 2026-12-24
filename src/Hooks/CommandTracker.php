@@ -2,17 +2,31 @@
 
 namespace Pantheon\Terminus\Hooks;
 
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Pantheon\Terminus\Helpers\Utility\Timing;
+use Pantheon\Terminus\PublicApi\Client;
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\Console\Event\ConsoleTerminateEvent;
-use Pantheon\Terminus\Helpers\Utility\TraceId;
-use Pantheon\Terminus\Helpers\Utility\Timing;
-use Pantheon\Terminus\Request\RequestAwareInterface;
-use Pantheon\Terminus\Request\RequestAwareTrait;
+use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
-class CommandTracker implements EventSubscriberInterface, RequestAwareInterface
+/**
+ * Reports each finished command to the Public API's POST /v1/terminus/track, which replaces
+ * pantheonapi's /api/track. The User-Agent, trace ID and X-Pantheon-Terminus-* headers the
+ * Client sends on every request carry the rest of the event.
+ *
+ * Uses its own Client (see ClientFactory::createForTracking): no retries and a 2s timeout, so
+ * tracking never holds up the shell. Deliberately not PublicApiAwareInterface: that inflector
+ * would replace it with the shared, retrying Client.
+ */
+class CommandTracker implements EventSubscriberInterface
 {
-    use RequestAwareTrait;
+    public const TRACK_PATH = '/terminus/track';
+
+    private ?Client $trackingClient = null;
+
+    public function setTrackingClient(Client $client): void
+    {
+        $this->trackingClient = $client;
+    }
 
     /**
      * @{@inheritdoc}
@@ -27,6 +41,9 @@ class CommandTracker implements EventSubscriberInterface, RequestAwareInterface
      */
     public function terminateCommand(ConsoleTerminateEvent $event)
     {
+        if ($this->trackingClient === null) {
+            return;
+        }
         $startTime = Timing::getStartTime();
         $exitCode = $event->getExitCode();
         $endTime = new \DateTime();
@@ -39,9 +56,9 @@ class CommandTracker implements EventSubscriberInterface, RequestAwareInterface
         ];
 
         try {
-            $result = $this->request->request('track', ['method' => 'POST', 'json' => $data, 'timeout' => 2]);
-        } catch (\Exception $e) {
-            // Do nothing
+            $this->trackingClient->post(self::TRACK_PATH, $data);
+        } catch (\Throwable $e) {
+            // Tracking must never affect the command: not logged in, offline, an error status.
         }
     }
 }

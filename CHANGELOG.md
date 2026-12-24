@@ -3,6 +3,10 @@ All notable changes to this project will be documented in this file. This projec
 
 ## 4.3.6-dev
 
+### Changed
+
+- Command usage tracking now reports to the Public API (`POST /v1/terminus/track`) instead of pantheonapi's `/api/track`, which is being shut down. The tracking request never retries and times out after 2 seconds without a response (DEVX-8134)
+
 ### Removed
 
 - **Breaking:** Removed the unsupported `local:clone`, `local:commitAndPush`, `local:dockerize`, `local:getLiveDB`, `local:getLiveFiles`, `aliases` (and its `drush:aliases` alias), `art` and `art:list` commands (DEVX-8058)
