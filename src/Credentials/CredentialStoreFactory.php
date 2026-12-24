@@ -83,11 +83,12 @@ final class CredentialStoreFactory
         if ($this->backend === null) {
             return $this->fileStore($directory);
         }
-        $secure = new SecretStore($this->backend, $secretName);
-        if ($this->strict) {
-            return new CredentialStore($secure, null, null);
-        }
-        return new CredentialStore($secure, $this->fileStore($directory), $this->state);
+        // In strict mode the files are only cleaned up, never read or written (see CredentialStore).
+        return new CredentialStore(
+            new SecretStore($this->backend, $secretName),
+            $this->fileStore($directory),
+            $this->strict ? null : $this->state
+        );
     }
 
     private function resolve(): void

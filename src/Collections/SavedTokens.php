@@ -3,6 +3,7 @@
 namespace Pantheon\Terminus\Collections;
 
 use Pantheon\Terminus\Config\ConfigAwareTrait;
+use Pantheon\Terminus\Credentials\ClearableStoreInterface;
 use Pantheon\Terminus\DataStore\DataStoreAwareInterface;
 use Pantheon\Terminus\DataStore\DataStoreAwareTrait;
 use Pantheon\Terminus\Exceptions\TerminusException;
@@ -94,6 +95,11 @@ class SavedTokens extends TerminusCollection implements ConfigAwareInterface, Da
     {
         foreach ($this->all() as $token) {
             $token->delete();
+        }
+        // Also drop tokens that couldn't be listed (e.g. in a locked Keychain), so none survives a logout.
+        $store = $this->getDataStore();
+        if ($store instanceof ClearableStoreInterface) {
+            $store->removeAll();
         }
     }
 

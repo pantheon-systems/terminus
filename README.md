@@ -127,7 +127,7 @@ sudo ln -s ~/terminus/terminus /usr/local/bin/terminus
 |---|---|
 | `auto` (default) | The macOS Keychain, as generic passwords under the service `pantheon-terminus`. If the Keychain can't be used (it's locked, you're on SSH, or `security` fails), Terminus warns and uses 0600 files in `~/.terminus/cache` for that command. On other operating systems: 0600 files. |
 | `file` | 0600 files only: tokens in `~/.terminus/cache/tokens/<email>`, the session in `~/.terminus/cache/session`. Terminus never touches the Keychain. |
-| `keychain` | The macOS Keychain only. If it can't be used, the command fails instead of writing files. |
+| `keychain` | The macOS Keychain only. If it can't be used, the command fails instead of writing files. Plaintext copies left from `auto` or `file` are deleted when that account is saved again, and on logout. |
 
 You can save tokens for several accounts and switch between them with `terminus auth:login --email=<email>`.
 

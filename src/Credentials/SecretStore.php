@@ -17,7 +17,7 @@ use Pantheon\Terminus\DataStore\DataStoreInterface;
  * Known limitation: writes replace the whole secret, so two Terminus processes saving different keys at the same
  * moment (e.g. two concurrent auth:login runs) can lose one of the saves. Only login and session refreshes write.
  */
-final class SecretStore implements DataStoreInterface
+final class SecretStore implements DataStoreInterface, ClearableStoreInterface
 {
     use IteratesKeysTrait;
 
@@ -74,6 +74,14 @@ final class SecretStore implements DataStoreInterface
     public function keys()
     {
         return array_map('strval', array_keys($this->load()));
+    }
+
+    /**
+     * Deletes the whole secret without reading it first, so it works even if the secret can't be decoded.
+     */
+    public function removeAll(): void
+    {
+        $this->persist([]);
     }
 
     /**

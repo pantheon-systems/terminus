@@ -36,7 +36,7 @@ class CredentialStoreTest extends TestCase
 
     private function strictStore(string $secret = 'tokens'): CredentialStore
     {
-        return new CredentialStore(new SecretStore($this->backend, $secret), null, null);
+        return new CredentialStore(new SecretStore($this->backend, $secret), $this->files, null);
     }
 
     public function testWritesGoToTheSecretStoreAndNotToFiles(): void
@@ -181,6 +181,72 @@ class CredentialStoreTest extends TestCase
         $this->nextRun();
 
         $this->assertSame('new-pat', $this->autoStore()->get('a@example.com')->token);
+    }
+
+    public function testRemoveAllDuringAFailureClearsEvenTokensItCouldNotList(): void
+    {
+        (new SecretStore($this->backend, 'tokens'))->set('keychain-only@example.com', ['token' => 'pat-k']);
+        $this->files->set('file@example.com', ['token' => 'pat-f']);
+        $this->backend->failReads = true;
+        $store = $this->autoStore();
+
+        // The Keychain is locked, so only the file token can be listed.
+        $this->assertSame(['file@example.com'], $store->keys());
+        $store->removeAll();
+        $this->assertSame([], $store->keys());
+
+        $this->nextRun();
+        $next = $this->autoStore();
+
+        $this->assertSame([], $next->keys());
+        $this->assertArrayNotHasKey('tokens', $this->backend->secrets);
+        $this->assertFalse($this->files->has(CredentialStore::PENDING_DELETES));
+    }
+
+    public function testRemoveAllClearsTheSecretAndTheFiles(): void
+    {
+        (new SecretStore($this->backend, 'tokens'))->set('a@example.com', ['token' => 'pat-a']);
+        $this->files->set('b@example.com', ['token' => 'pat-b']);
+
+        $this->autoStore()->removeAll();
+
+        $this->assertSame([], $this->backend->secrets);
+        $this->assertSame([], $this->files->keys());
+    }
+
+    public function testStrictModeDeletesThePlaintextCopyAfterASave(): void
+    {
+        $this->files->set('a@example.com', ['token' => 'plaintext']);
+
+        $this->strictStore()->set('a@example.com', ['token' => 'pat-a']);
+
+        $this->assertFalse($this->files->has('a@example.com'));
+        $this->assertSame('pat-a', (new SecretStore($this->backend, 'tokens'))->get('a@example.com')->token);
+    }
+
+    public function testStrictModeRemoveAndRemoveAllDeleteFileCopies(): void
+    {
+        $this->files->set('a@example.com', ['token' => 'plaintext-a']);
+        $this->files->set('b@example.com', ['token' => 'plaintext-b']);
+        $store = $this->strictStore();
+
+        $store->remove('a@example.com');
+        $this->assertFalse($this->files->has('a@example.com'));
+
+        $store->removeAll();
+        $this->assertSame([], $this->files->keys());
+    }
+
+    public function testStrictModeFinishesRemovesLeftByAnEarlierFallbackRun(): void
+    {
+        (new SecretStore($this->backend, 'tokens'))->set('a@example.com', ['token' => 'pat-a']);
+        $this->backend->failReads = true;
+        $this->autoStore()->remove('a@example.com');
+
+        $this->nextRun();
+        $this->strictStore()->keys();
+
+        $this->assertArrayNotHasKey('tokens', $this->backend->secrets);
     }
 
     public function testThePendingDeletesListIsNotAKey(): void

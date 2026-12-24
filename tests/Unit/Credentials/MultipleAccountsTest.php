@@ -102,4 +102,40 @@ class MultipleAccountsTest extends TestCase
         $this->assertSame([], $this->backend->secrets);
         $this->assertSame([], array_values(array_diff(scandir($this->tempDirectory() . '/tokens'), ['.', '..'])));
     }
+
+    public function testALogoutWhileTheKeychainIsLockedLeavesNoTokenForTheNextRun(): void
+    {
+        $store = $this->tokenStore('auto', 'keychain');
+        $store->set('a@example.com', ['token' => 'pat-a', 'email' => 'a@example.com']);
+        $store->set('b@example.com', ['token' => 'pat-b', 'email' => 'b@example.com']);
+
+        // Next run: the Keychain is locked during auth:logout.
+        $backend = $this->backend;
+        $backend->failReads = true;
+        $backend->failWrites = true;
+        $locked = new CredentialStoreFactory(
+            'auto',
+            $this->tempDirectory(),
+            $this->tempDirectory() . '/tokens',
+            new RecordingLogger(),
+            ['keychain' => $backend],
+            'keychain'
+        );
+        $this->savedTokens($locked->tokenStore())->deleteAll();
+
+        // The run after: the Keychain works again.
+        $backend->failReads = false;
+        $backend->failWrites = false;
+        $unlocked = new CredentialStoreFactory(
+            'auto',
+            $this->tempDirectory(),
+            $this->tempDirectory() . '/tokens',
+            new RecordingLogger(),
+            ['keychain' => $backend],
+            'keychain'
+        );
+
+        $this->assertSame([], $this->savedTokens($unlocked->tokenStore())->all());
+        $this->assertSame([], $backend->secrets);
+    }
 }

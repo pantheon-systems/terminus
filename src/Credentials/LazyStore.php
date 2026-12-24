@@ -14,7 +14,7 @@ use Pantheon\Terminus\DataStore\DataStoreInterface;
  * required backend that isn't available) can't be reported cleanly. Deferring the build means that error surfaces
  * from the command that needs credentials, and commands that don't need them never touch the secret store.
  */
-final class LazyStore implements DataStoreInterface
+final class LazyStore implements DataStoreInterface, ClearableStoreInterface
 {
     use IteratesKeysTrait;
 
@@ -50,6 +50,17 @@ final class LazyStore implements DataStoreInterface
     public function keys()
     {
         return $this->store()->keys();
+    }
+
+    /**
+     * Clears the real store if it supports that; a plain file store is cleared key by key by its callers.
+     */
+    public function removeAll(): void
+    {
+        $store = $this->store();
+        if ($store instanceof ClearableStoreInterface) {
+            $store->removeAll();
+        }
     }
 
     private function store(): DataStoreInterface

@@ -70,14 +70,14 @@
 
 ## `TERMINUS_CREDENTIAL_STORE` setting
 
-- **Change:** New setting that chooses where credentials are kept: `auto` (default; the OS secret store with a file fallback), `file` (0600 files only) or `keychain` (the macOS Keychain only; the command fails if it can't be used).
+- **Change:** New setting that chooses where credentials are kept: `auto` (default; the OS secret store with a file fallback), `file` (0600 files only) or `keychain` (the macOS Keychain only; the command fails if it can't be used, and leftover plaintext copies of a saved or removed credential are deleted).
 - **Kind:** added
 - **Status:** landed in #2984
 - **Ticket:** DEVX-8131
 
 ## `TERMINUS_TOKEN` environment variable
 
-- **Change:** When `TERMINUS_TOKEN` is set, Terminus uses it instead of any saved token and never saves it. Commands log in with it automatically, and `auth:login` with no options uses it. A session cached from a different token is not reused.
+- **Change:** When `TERMINUS_TOKEN` is set, Terminus uses it instead of any saved token and never saves it. Commands log in with it automatically, and `auth:login` with no options uses it. A session cached from a different token is not reused. `self:config:dump` shows its value as `[redacted]`.
 - **Kind:** added
 - **Status:** landed in #2984
 - **Ticket:** DEVX-8131
