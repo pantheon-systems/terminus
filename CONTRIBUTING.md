@@ -29,12 +29,7 @@ It doesn't matter if the code isn't perfect. The idea is to get it reviewed earl
 
 **Terminus 5 (`5.x` branch):** if your change is visible to users or plugin authors compared with 4.x (a removed or renamed command, a changed option, an output field that changes, different behavior), add an entry to the [interface change log](docs/interface-changes/README.md) in the same PR. This includes moving a command to Public API v1 when its output or behavior changes.
 
-If you're adding a new feature, please add one or more functional tests for it in the `tests/Functional/` directory. See below. Also, keep the documentation up-to-date by running:
-
-  ```bash
-  cd /install/location/terminus
-  composer docs
-  ```
+If you're adding a new feature, please add one or more functional tests for it in the `tests/Functional/` directory. See below.
 
 
 Lastly, please follow [PSR-2](http://www.php-fig.org/psr/psr-2/).  You can test for conformance via:

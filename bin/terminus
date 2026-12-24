@@ -30,9 +30,9 @@ if (!getenv('TERMINUS_ALLOW_UNSUPPORTED_NEWER_PHP') && version_compare(PHP_VERSI
     exit(1);
 }
 
-// This variable is automatically managed via updateDependenciesversion() in /RoboFile.php,
+// This variable is automatically managed by scripts/update-dependencies-version.php,
 // which is run after every call to composer update.
-$terminusPluginsDependenciesVersion = '960d32c638';
+$terminusPluginsDependenciesVersion = 'de265f033e';
 
 // Cannot use $_SERVER superglobal since that's empty during phpunit testing
 // getenv('HOME') isn't set on Windows and generates a Notice.

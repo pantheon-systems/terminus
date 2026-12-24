@@ -11,9 +11,9 @@ use Pantheon\Terminus\Exceptions\TerminusAlreadyExistsException;
 use Pantheon\Terminus\Exceptions\TerminusException;
 use Pantheon\Terminus\Helpers\Traits\CommandExecutorTrait;
 use Pantheon\Terminus\ProgressBars\ProcessProgressBar;
-use Robo\Common\IO;
-use Robo\Contract\ConfigAwareInterface;
-use Robo\Contract\IOAwareInterface;
+use Pantheon\Terminus\IO\IOAwareTrait;
+use Pantheon\Terminus\Config\ConfigAwareInterface;
+use Pantheon\Terminus\IO\IOAwareInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Process\Process;
@@ -29,7 +29,7 @@ class LocalMachineHelper implements ConfigAwareInterface, ContainerAwareInterfac
 {
     use ConfigAwareTrait;
     use ContainerAwareTrait;
-    use IO;
+    use IOAwareTrait;
     use CommandExecutorTrait {
         CommandExecutorTrait::execute as executeUnbuffered;
     }

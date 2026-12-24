@@ -5,7 +5,7 @@ namespace Pantheon\Terminus\VcsApi;
 use Pantheon\Terminus\Exceptions\TerminusException;
 use Pantheon\Terminus\Request\Request;
 use Pantheon\Terminus\Config\ConfigAwareTrait;
-use Robo\Contract\ConfigAwareInterface;
+use Pantheon\Terminus\Config\ConfigAwareInterface;
 
 /**
  * Vcs Auth API Client.

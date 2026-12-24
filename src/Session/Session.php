@@ -12,7 +12,7 @@ use Pantheon\Terminus\DataStore\DataStoreInterface;
 use Pantheon\Terminus\Exceptions\TerminusException;
 use Pantheon\Terminus\Models\SavedToken;
 use Pantheon\Terminus\Models\User;
-use Robo\Contract\ConfigAwareInterface;
+use Pantheon\Terminus\Config\ConfigAwareInterface;
 
 /**
  * Class Session
