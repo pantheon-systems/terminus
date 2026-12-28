@@ -28,9 +28,7 @@ abstract class PluginBaseCommand extends TerminusCommand
     public const INSTALL_GIT_MESSAGE = 'Please install Git to enable plugin management.';
     public const PROJECT_NOT_FOUND_MESSAGE = 'No project or plugin named {project} found.';
     public const DEPENDENCIES_REQUIRE_COMMAND = 'composer require -d {dir} {packages}';
-    public const COMPOSER_ADD_REPOSITORY =
-        "composer config -d {dir} repositories.{repo_name} '{\"type\": \"path\","
-        . "\"url\": \"{path}\", \"options\": {\"symlink\": true}}'";
+    public const COMPOSER_ADD_REPOSITORY = 'composer config -d {dir} repositories.{repo_name} {repository}';
     public const COMPOSER_GET_REPOSITORIES = 'composer config -d {dir} repositories';
     public const BACKUP_COMMAND =
         "mkdir -p {backup_dir} && tar czvf {backup_dir}"
@@ -209,7 +207,7 @@ abstract class PluginBaseCommand extends TerminusCommand
     {
         $command = str_replace(
             ['{packages}'],
-            [$packages],
+            [$packages === '' ? '' : escapeshellarg($packages)],
             self::DEPENDENCIES_UPDATE_COMMAND
         );
         $command = self::populateComposerWorkingDir($command, $folder);
@@ -272,11 +270,7 @@ abstract class PluginBaseCommand extends TerminusCommand
         // Second: Add path repositories.
         foreach ($path_repositories as $repo_name => $path) {
             $plugins_dir_basename = $this->getConfig()->get('plugins_dir_basename');
-            $command = str_replace(
-                ['{repo_name}', '{path}'],
-                [$repo_name, $path],
-                self::COMPOSER_ADD_REPOSITORY
-            );
+            $command = self::populateComposerAddRepository($repo_name, $path);
             $command = self::populateComposerWorkingDir($command, $dependencies_dir);
             $results = $this->runCommand($command);
             if ($results['exit_code'] !== 0) {
@@ -367,9 +361,11 @@ abstract class PluginBaseCommand extends TerminusCommand
         $this->ensureDirectoryExists($path);
         $composer_json_path = $path . '/composer.json';
         if (!$this->getLocalMachine()->getFileSystem()->exists($composer_json_path)) {
-            $this->runCommand("composer --working-dir=$path init --name=$package_name -n");
-            $this->runCommand("composer --working-dir=$path config minimum-stability dev");
-            $this->runCommand("composer --working-dir=$path config prefer-stable true");
+            $working_dir = escapeshellarg('--working-dir=' . $path);
+            $name = escapeshellarg('--name=' . $package_name);
+            $this->runCommand("composer $working_dir init $name -n");
+            $this->runCommand("composer $working_dir config minimum-stability dev");
+            $this->runCommand("composer $working_dir config prefer-stable true");
         }
         // Re-applied even for a pre-existing composer.json, since older Terminus
         // versions could have created one without this setting (see method docblock).
@@ -575,10 +571,9 @@ abstract class PluginBaseCommand extends TerminusCommand
             if (!empty($installation_path)) {
                 // Update path repository in plugins dir and dependencies dir.
                 foreach ([$plugins_dir, $dependencies_dir] as $dir) {
-                    $command = str_replace(
-                        ['{repo_name}', '{path}'],
-                        [$project_name_without_version, realpath($installation_path)],
-                        self::COMPOSER_ADD_REPOSITORY
+                    $command = self::populateComposerAddRepository(
+                        $project_name_without_version,
+                        realpath($installation_path)
                     );
                     $command = self::populateComposerWorkingDir($command, $dir);
                     $results = $this->runCommand($command);
@@ -593,7 +588,7 @@ abstract class PluginBaseCommand extends TerminusCommand
 
             $command = str_replace(
                 ['{project}'],
-                [$project_name],
+                [escapeshellarg($project_name)],
                 self::INSTALL_COMMAND
             );
             $command = self::populateComposerWorkingDir($command, $plugins_dir);
@@ -651,7 +646,7 @@ abstract class PluginBaseCommand extends TerminusCommand
         // Search for the Packagist project.
         $command = str_replace(
             '{project}',
-            $project_name ?? '',
+            escapeshellarg($project_name ?? ''),
             self::COMPOSER_SEARCH_COMMAND
         );
         $command = self::populateComposerWorkingDir($command, $this->getTerminusDependenciesDir());
@@ -689,8 +684,34 @@ abstract class PluginBaseCommand extends TerminusCommand
     {
         return str_replace(
             ['{dir}'],
-            [$dir],
+            [escapeshellarg($dir)],
             $command
+        );
+    }
+
+    /**
+     * Builds the command that adds a Composer path repository, escaping the name and path.
+     *
+     * The working dir is left as the "{dir}" placeholder for populateComposerWorkingDir().
+     *
+     * @param string $repo_name
+     * @param string $path
+     *
+     * @return string
+     *
+     * @throws \JsonException If the path isn't valid UTF-8.
+     */
+    protected static function populateComposerAddRepository(string $repo_name, string $path): string
+    {
+        $repository = json_encode(
+            ['type' => 'path', 'url' => $path, 'options' => ['symlink' => true]],
+            JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+        );
+
+        return str_replace(
+            ['{repo_name}', '{repository}'],
+            [escapeshellarg($repo_name), escapeshellarg($repository)],
+            self::COMPOSER_ADD_REPOSITORY
         );
     }
 }

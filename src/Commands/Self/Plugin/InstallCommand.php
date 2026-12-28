@@ -160,8 +160,8 @@ class InstallCommand extends PluginBaseCommand
                 $fs->mkdir($pluginFolderName);
                 $command = sprintf(
                     'git -C %s clone %s --depth 1 .',
-                    $pluginFolderName,
-                    $projectNameOrPath
+                    escapeshellarg($pluginFolderName),
+                    escapeshellarg($projectNameOrPath)
                 );
                 $results = $this->runCommand($command);
                 if ($results['exit_code'] !== 0) {
