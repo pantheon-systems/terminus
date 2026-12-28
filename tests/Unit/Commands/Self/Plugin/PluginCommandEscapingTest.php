@@ -142,6 +142,23 @@ class PluginCommandEscapingTest extends UnitTestCase
         $this->assertSame($path, json_decode(end($args), true)['url']);
     }
 
+    public function testPlaceholderInRepoNameDoesNotUnquoteThePath(): void
+    {
+        $repoName = 'vendor/name{repository}';
+        $path = $this->withMarker('/tmp/$(touch {marker})');
+        $method = new \ReflectionMethod(PluginBaseCommand::class, 'populateComposerAddRepository');
+        $command = PluginBaseCommand::populateComposerWorkingDir(
+            $method->invoke(null, $repoName, $path),
+            $this->tmpDir
+        );
+
+        $args = $this->runWithPrintf('composer', $command);
+
+        $this->assertFileDoesNotExist($this->marker, 'The path ran a shell command.');
+        $this->assertSame('repositories.' . $repoName, $args[3]);
+        $this->assertSame($path, json_decode($args[4], true)['url']);
+    }
+
     /**
      * Builds a plugin command whose LocalMachineHelper records each command and runs nothing.
      */
