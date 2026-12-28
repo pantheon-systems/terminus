@@ -11,6 +11,7 @@ All notable changes to this project will be documented in this file. This projec
 ### Fixed
 
 - Uninstalling a plugin that was installed from a local path now removes its path repository from terminus-dependencies, so the plugin can be reinstalled by name (#2963)
+- `self:plugin:install`, `self:plugin:search`, `self:plugin:update` and `self:plugin:uninstall` now escape plugin names, local paths and git URLs before passing them to Composer and Git, so a crafted value can't run shell commands (DEVX-8556)
 
 ## 4.3.5 - 2026-11-09
 
