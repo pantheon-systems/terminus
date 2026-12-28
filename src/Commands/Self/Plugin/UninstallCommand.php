@@ -105,7 +105,7 @@ class UninstallCommand extends PluginBaseCommand
             // First remove from terminus-plugins.
             $command = str_replace(
                 ['{project}'],
-                [$project_name],
+                [escapeshellarg($project_name)],
                 self::UNINSTALL_COMMAND
             );
             $command = self::populateComposerWorkingDir($command, $plugins_dir);
@@ -128,7 +128,7 @@ class UninstallCommand extends PluginBaseCommand
             foreach ([$plugins_dir, $dependencies_dir] as $dir) {
                 $command = str_replace(
                     ['{name}'],
-                    [$project_name],
+                    [escapeshellarg($project_name)],
                     self::REMOVE_PATH_REPO_COMMAND
                 );
                 $command = self::populateComposerWorkingDir($command, $dir);
