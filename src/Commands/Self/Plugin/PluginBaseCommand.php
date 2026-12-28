@@ -708,10 +708,11 @@ abstract class PluginBaseCommand extends TerminusCommand
             JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
         );
 
-        return str_replace(
-            ['{repo_name}', '{repository}'],
-            [escapeshellarg($repo_name), escapeshellarg($repository)],
-            self::COMPOSER_ADD_REPOSITORY
-        );
+        // strtr replaces in one pass, so a "{repository}" inside the repo name
+        // isn't replaced again, which would leave the JSON unquoted.
+        return strtr(self::COMPOSER_ADD_REPOSITORY, [
+            '{repo_name}' => escapeshellarg($repo_name),
+            '{repository}' => escapeshellarg($repository),
+        ]);
     }
 }
