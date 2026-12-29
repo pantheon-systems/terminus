@@ -33,6 +33,7 @@ abstract class TerminusTestBase extends TestCase
                 'TERMINUS_PORT',
                 'TERMINUS_VERIFY_HOST_CERT',
                 'TERMINUS_CACHE_DIR',
+                'TERMINUS_TOKENS_DIR',
                 'PANTHEON_CERT'
             ] as $envVar
         ) {
@@ -276,7 +277,7 @@ abstract class TerminusTestBase extends TestCase
         int $attempts = 3
     ): void {
         $this->assertTerminusCommandResultEqualsInAttempts(
-            fn () => static::callTerminus(sprintf('%s --yes', $command))[1],
+            fn () => static::callTerminus(sprintf('%s --yes', $command), null, $this->env)[1],
             0,
             $attempts
         );
