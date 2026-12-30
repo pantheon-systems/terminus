@@ -35,6 +35,7 @@ class InfoCommand extends TerminusCommand implements SiteAwareInterface
      *     git_host: Git Host
      *     git_port: Git Port
      *     git_url: Git URL
+     *     mysql_ssh_tunnel_command: MySQL SSH Tunnel Command
      *     mysql_command: MySQL Command
      *     mysql_username: MySQL Username
      *     mysql_host: MySQL Host
