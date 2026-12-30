@@ -3,7 +3,7 @@
 namespace Pantheon\Terminus\ProgressBars;
 
 use Pantheon\Terminus\Config\ConfigAwareTrait;
-use Robo\Contract\ConfigAwareInterface;
+use Pantheon\Terminus\Config\ConfigAwareInterface;
 
 /**
  * Class TerminusProgressBar

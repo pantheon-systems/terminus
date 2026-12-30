@@ -4,7 +4,7 @@ namespace Pantheon\Terminus\Hooks;
 
 use Pantheon\Terminus\Config\ConfigAwareTrait;
 use Pantheon\Terminus\Exceptions\TerminusException;
-use Robo\Contract\ConfigAwareInterface;
+use Pantheon\Terminus\Config\ConfigAwareInterface;
 use Consolidation\AnnotatedCommand\AnnotationData;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;

@@ -4,26 +4,39 @@ declare(strict_types=1);
 
 namespace Pantheon\Terminus\Config;
 
-use Robo\Common\ConfigAwareTrait as RoboConfigTrait;
+use Consolidation\Config\ConfigInterface;
 
+/**
+ * Implements ConfigAwareInterface for classes that receive the Terminus
+ * configuration from the container.
+ */
 trait ConfigAwareTrait
 {
-    use RoboConfigTrait {
-        RoboConfigTrait::getConfig as __getConfig;
+    /**
+     * @var \Consolidation\Config\ConfigInterface
+     */
+    protected $config;
+
+    /**
+     * @param \Consolidation\Config\ConfigInterface $config
+     *
+     * @return $this
+     */
+    public function setConfig(ConfigInterface $config)
+    {
+        $this->config = $config;
+
+        return $this;
     }
 
     /**
-     * Replaces same method in ConfigAwareTrait in order to provide a
-     * TerminusConfig as return type. Helps with IDE completion.
-     * As seen in Drush\Config\ConfigAwareTrait
-     * https://raw.githubusercontent.com/drush-ops/drush/master/src/Config/ConfigAwareTrait.php
-     *
-     * @see https://stackoverflow.com/a/37687295.
+     * Returns the Terminus configuration. Typed as TerminusConfig to help IDE
+     * completion.
      *
      * @return TerminusConfig
      */
     public function getConfig(): TerminusConfig
     {
-        return $this->__getConfig();
+        return $this->config;
     }
 }

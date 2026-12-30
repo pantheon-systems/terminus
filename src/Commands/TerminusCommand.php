@@ -9,13 +9,12 @@ use League\Container\ContainerAwareTrait;
 use Pantheon\Terminus\Config\ConfigAwareTrait;
 use Pantheon\Terminus\Session\SessionAwareInterface;
 use Pantheon\Terminus\Session\SessionAwareTrait;
-use Pantheon\Terminus\Style\TerminusStyle;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
-use Robo\Contract\IOAwareInterface;
-use Robo\Contract\ConfigAwareInterface;
-use Robo\Common\IO;
+use Pantheon\Terminus\IO\IOAwareInterface;
+use Pantheon\Terminus\Config\ConfigAwareInterface;
+use Pantheon\Terminus\IO\IOAwareTrait;
 
 /**
  * Class TerminusCommand
@@ -31,7 +30,7 @@ abstract class TerminusCommand implements
     use LoggerAwareTrait;
     use ConfigAwareTrait;
     use ContainerAwareTrait;
-    use IO;
+    use IOAwareTrait;
     use SessionAwareTrait;
 
     /**
@@ -49,17 +48,6 @@ abstract class TerminusCommand implements
     protected function log(): LoggerInterface
     {
         return $this->logger;
-    }
-
-    /**
-     * Override Robo's IO function with our custom style.
-     */
-    protected function io(): TerminusStyle
-    {
-        if (!$this->io) {
-            $this->io = new TerminusStyle($this->input(), $this->output());
-        }
-        return $this->io;
     }
 
     /**

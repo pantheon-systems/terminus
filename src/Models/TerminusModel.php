@@ -8,7 +8,7 @@ use Pantheon\Terminus\Collections\TerminusCollection;
 use Pantheon\Terminus\Config\ConfigAwareTrait;
 use Pantheon\Terminus\Request\RequestAwareInterface;
 use Pantheon\Terminus\Request\RequestAwareTrait;
-use Robo\Contract\ConfigAwareInterface;
+use Pantheon\Terminus\Config\ConfigAwareInterface;
 
 /**
  * Class TerminusModel

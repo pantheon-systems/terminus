@@ -127,27 +127,6 @@ parameters:
 			path: src/Config/TerminusConfig.php
 
 		-
-			message: '''
-				#^Call to deprecated method setEscaper\(\) of class Twig\\Extension\\EscaperExtension\:
-				since Twig 3\.10$#
-			'''
-			identifier: method.deprecated
-			count: 1
-			path: src/Helpers/CommandCoverageReport.php
-
-		-
-			message: '#^Instantiated class Pantheon\\Terminus\\Helpers\\TerminusCommand not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: src/Helpers/CommandCoverageReport.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: src/Helpers/CommandCoverageReport.php
-
-		-
 			message: '#^Variable \$from_env_id might not be defined\.$#'
 			identifier: variable.undefined
 			count: 2

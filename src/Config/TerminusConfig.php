@@ -8,7 +8,7 @@ namespace Pantheon\Terminus\Config;
  * Class TerminusConfig
  * @package Pantheon\Terminus\Config
  */
-class TerminusConfig extends \Robo\Config\Config
+class TerminusConfig extends \Consolidation\Config\Util\ConfigOverlay
 {
     /**
      * @var string
@@ -24,6 +24,17 @@ class TerminusConfig extends \Robo\Config\Config
      * @var string
      */
     protected string $source_name = 'Unknown';
+
+    /**
+     * @param array $data Initial values, stored as defaults (lowest priority).
+     */
+    public function __construct(array $data = [])
+    {
+        parent::__construct();
+        if (!empty($data)) {
+            $this->getContext(self::DEFAULT_CONTEXT)->replace($data);
+        }
+    }
 
     /**
      * Replaces missing combine function

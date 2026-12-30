@@ -28,9 +28,9 @@ use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
-use Robo\Common\IO;
-use Robo\Contract\ConfigAwareInterface;
-use Robo\Contract\IOAwareInterface;
+use Pantheon\Terminus\IO\IOAwareTrait;
+use Pantheon\Terminus\Config\ConfigAwareInterface;
+use Pantheon\Terminus\IO\IOAwareInterface;
 
 /**
  * Class Request.
@@ -55,7 +55,7 @@ class Request implements
     use ContainerAwareTrait;
     use LoggerAwareTrait;
     use SessionAwareTrait;
-    use IO;
+    use IOAwareTrait;
 
     public const PAGED_REQUEST_ENTRY_LIMIT = 100;
 

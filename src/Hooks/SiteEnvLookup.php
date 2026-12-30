@@ -6,7 +6,7 @@ use Consolidation\AnnotatedCommand\AnnotationData;
 use Pantheon\Terminus\Config\ConfigAwareTrait;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
-use Robo\Contract\ConfigAwareInterface;
+use Pantheon\Terminus\Config\ConfigAwareInterface;
 
 /**
  * Class SiteEnvLookup
