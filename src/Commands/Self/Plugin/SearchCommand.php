@@ -51,7 +51,7 @@ class SearchCommand extends PluginBaseCommand
     {
         $command = str_replace(
             '{keyword}',
-            $keyword ?? '',
+            escapeshellarg($keyword ?? ''),
             self::SEARCH_COMMAND
         );
         $command = self::populateComposerWorkingDir(

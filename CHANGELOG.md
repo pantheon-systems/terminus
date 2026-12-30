@@ -3,6 +3,10 @@ All notable changes to this project will be documented in this file. This projec
 
 ## 4.3.6-dev
 
+### Fixed
+
+- `self:plugin:install`, `self:plugin:search`, `self:plugin:update` and `self:plugin:uninstall` now escape plugin names, local paths and git URLs before passing them to Composer and Git, so a crafted value can't run shell commands (DEVX-8556)
+
 ### Removed
 
 - **Breaking:** Removed the unsupported `local:clone`, `local:commitAndPush`, `local:dockerize`, `local:getLiveDB`, `local:getLiveFiles`, `aliases` (and its `drush:aliases` alias), `art` and `art:list` commands (DEVX-8058)
