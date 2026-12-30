@@ -36,7 +36,7 @@ class EnvironmentTest extends TestCase
         );
     }
 
-    public function testDatabaseConnectionInfoIncludesSshTunnelAndLocalhostCommand()
+    public function testDatabaseConnectionInfoIncludesSshTunnelAndTunnelCommand()
     {
         $site = $this->createMock(Site::class);
         $site->id = 'site-uuid-123';
@@ -62,8 +62,12 @@ class EnvironmentTest extends TestCase
             $info['ssh_tunnel_command']
         );
         $this->assertSame(
-            'mysql -u pantheon -psecretpw -h 127.0.0.1 -P 3306 pantheon',
+            'mysql -u pantheon -psecretpw -h dbserver.dev.site-uuid-123.drush.in -P 15432 pantheon',
             $info['command']
+        );
+        $this->assertSame(
+            'mysql -u pantheon -psecretpw -h 127.0.0.1 -P 3306 pantheon',
+            $info['tunnel_command']
         );
         $this->assertSame(
             'mysql://pantheon:secretpw@dbserver.dev.site-uuid-123.drush.in:15432/pantheon',
