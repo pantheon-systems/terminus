@@ -351,11 +351,14 @@ class Environment extends TerminusModel implements
         }
         $env_vars = $this->fetchEnvironmentVars();
         $domain = "dbserver.{$this->id}.{$this->getSite()->id}.drush.in";
+        $ssh_user = "{$this->id}.{$this->getSite()->id}";
         $port = $env_vars['DB_PORT'] ?? null;
         $password = $env_vars['DB_PASSWORD'] ?? null;
         $username = $env_vars['DB_USER'] ?? null;
         $database = $env_vars['DB_NAME'] ?? null;
         $url = "mysql://$username:$password@$domain:$port/$database";
+        $ssh_tunnel_command = "ssh -f -N -L 3306:localhost:3306 -p 2222 $ssh_user@$domain";
+        $tunnel_command = "mysql -u $username -p$password -h 127.0.0.1 -P 3306 $database";
         $command = "mysql -u $username -p$password -h $domain -P $port $database";
 
         if (is_null($domain)) {
@@ -369,6 +372,8 @@ class Environment extends TerminusModel implements
             'port' => $port,
             'database' => $database,
             'url' => $url,
+            'ssh_tunnel_command' => $ssh_tunnel_command,
+            'tunnel_command' => $tunnel_command,
             'command' => $command,
         ];
     }
