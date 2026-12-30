@@ -274,8 +274,18 @@ EOD;
         $container->inflector(SiteAwareInterface::class)
             ->invokeMethod('setSites', ['sites']);
 
-        // Command Tracker
-        $container->add(CommandTracker::class);
+        // Command Tracker. Gets its own Public API client: no retries, short timeout (see
+        // ClientFactory::createForTracking).
+        $container->addShared('publicApiTrackingClient', function () use ($container) {
+            return PublicApiClientFactory::createForTracking(
+                $this->getConfig(),
+                fn () => $container->get('session')->getAuthToken()->get('token'),
+                fn () => $container->get('request')->getDefaultHeaders(),
+                $container->get('logger')
+            );
+        });
+        $container->add(CommandTracker::class)
+            ->addMethodCall('setTrackingClient', ['publicApiTrackingClient']);
 
         // Install our command cache into the command factory
         $commandCacheDir = $this->getConfig()->get('command_cache_dir');
