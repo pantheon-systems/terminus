@@ -213,19 +213,19 @@ class BackupCommandsTest extends TestCase
                 'siteId' => self::SITE_ID,
                 'environment' => 'dev',
                 'type' => 'RESTORE_CODE_BACKUP',
-                'key' => self::SITE_ID . '/dev/1700000200_backup/site_dev_code.tar.gz',
+                'key' => '1700000200_backup/site_dev_code.tar.gz',
             ],
             [
                 'siteId' => self::SITE_ID,
                 'environment' => 'dev',
                 'type' => 'RESTORE_FILES_BACKUP',
-                'key' => self::SITE_ID . '/dev/1700000200_backup/site_dev_files.tar.gz',
+                'key' => '1700000200_backup/site_dev_files.tar.gz',
             ],
             [
                 'siteId' => self::SITE_ID,
                 'environment' => 'dev',
                 'type' => 'RESTORE_DATABASE_BACKUP',
-                'key' => self::SITE_ID . '/dev/1700000200_backup/site_dev_database.sql.gz',
+                'key' => '1700000200_backup/site_dev_database.sql.gz',
             ],
         ], $bodies);
         $this->assertContains('Restored the code backup to dev.', $this->logger->notices);
@@ -248,7 +248,7 @@ class BackupCommandsTest extends TestCase
                 'siteId' => self::SITE_ID,
                 'environment' => 'dev',
                 'type' => 'RESTORE_DATABASE_BACKUP',
-                'key' => self::SITE_ID . '/dev/1600000000_automated/old_database.sql.gz',
+                'key' => '1600000000_automated/old_database.sql.gz',
             ],
             json_decode((string) $h->history[3]['request']->getBody(), true)
         );

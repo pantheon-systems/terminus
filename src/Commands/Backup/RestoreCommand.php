@@ -133,14 +133,7 @@ class RestoreCommand extends TerminusCommand implements PublicApiAwareInterface
                     'siteId' => $siteEnv->siteId,
                     'environment' => $siteEnv->envName,
                     'type' => self::RESTORE_TYPES[$type],
-                    // The same storage key 4.x sent: {site}/{env}/{folder}/{file name}.
-                    'key' => sprintf(
-                        '%s/%s/%s/%s',
-                        $siteEnv->siteId,
-                        $siteEnv->envName,
-                        $backup['folder'],
-                        $backup['file']
-                    ),
+                    'key' => sprintf('%s/%s', $backup['folder'], $backup['file']),
                 ]
             );
             try {
